@@ -1,0 +1,74 @@
+# ==========================================
+# Secrets & Local Environment Configuration
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# Local Persistent Volumes (Docker Data)
+# ==========================================
+chroma-data/
+minio-data/
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ==========================================
+# Python & uv Virtual Environments / Builds
+# ==========================================
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Note: Keep uv.lock tracked in Git for deterministic Docker/CI builds!
+
+# ==========================================
+# Testing, Linters & Static Analysis Caches
+# ==========================================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.import_linter_cache/
+
+# ==========================================
+# IDEs, AI Agent Scratchpads & OS Artifacts
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
