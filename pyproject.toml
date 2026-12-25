@@ -36,3 +36,57 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S"]
+ignore = ["S101"] # Allow assert statements in pytest
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["contextstudio"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "integration: tests requiring live Docker services (MinIO, ChromaDB)",
+]
+
+[tool.importlinter]
+root_package = "contextstudio"
+
+[[tool.importlinter.contracts]]
+name = "Hexagonal Dependency Direction (Core & Domain Isolation)"
+type = "layers"
+layers = [
+    "contextstudio.api | contextstudio.web | contextstudio.mcp",
+    "contextstudio.core",
+    "contextstudio.ports",
+    "contextstudio.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core Must Never Import Adapters or Vendor SDKs"
+type = "forbidden"
+source_modules = [
+    "contextstudio.core",
+    "contextstudio.ports",
+    "contextstudio.domain",
+]
+forbidden_modules = [
+    "contextstudio.adapters",
+    "boto3",
+    "botocore",
+    "chromadb",
+    "aiosqlite",
+    "fastapi",
+    "pypdf",
+]

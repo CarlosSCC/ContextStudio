@@ -88,6 +88,41 @@ ContextStudio is sized for an **SMB, internal department (10–250 users), or si
 
 ---
 
-## License
 
-MIT
+
+```mermaid
+flowchart LR
+    subgraph Clients["Driving Clients"]
+        UI["HTMX Web Dashboard<br/>(Zero-JS UI)"]
+        API_Client["REST API Client<br/>(curl / SDK)"]
+        Agent["AI Agent<br/>(Claude / MCP Client)"]
+    end
+
+    subgraph App["ContextStudio (FastAPI Hexagonal Core)"]
+        Auth["Optional Bearer Auth<br/>& Tenant Scoping"]
+        Ingest["Ingestion Service<br/>(SHA-256 Dedup + Async Batch)"]
+        Retrieve["Retrieval & File Proxy<br/>(Semantic Search + Stream)"]
+        MCP["Read-Only MCP Server<br/>(/mcp)"]
+    end
+
+    subgraph Infra["Local / Cloud-Parity Adapters"]
+        MinIO[("MinIO (S3)<br/>Raw Document Vault")]
+        SQLite[("SQLite<br/>File Metadata & State")]
+        Chroma[("ChromaDB<br/>Vector Index")]
+        Embed["Embedding Provider<br/>(Local / OpenAI / Ollama)"]
+    end
+
+    UI & API_Client --> Auth
+    Agent --> MCP
+    Auth --> Ingest & Retrieve
+    MCP --> Retrieve
+
+    Ingest -->|1. Check Hash / State| SQLite
+    Ingest -->|2. Store Raw File| MinIO
+    Ingest -->|3. Parallel Embed| Embed
+    Ingest -->|4. Upsert Chunks| Chroma
+
+    Retrieve -->|Query Vectors| Chroma
+    Retrieve -->|Fetch Metadata| SQLite
+    Retrieve -->|Stream Download| MinIO
+```

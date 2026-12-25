@@ -13,6 +13,7 @@ Before implementing any task, load only the scoped documents relevant to your wo
 * **Hexagonal Boundaries & Dependency Rules:** `.rules/01-architecture.md`
 * **Async Python, Concurrency & Logging Rules:** `.rules/02-python-async.md`
 * **Jinja2 & HTMX Frontend Rules:** `.rules/03-htmx-ui.md`
+* **Testing & Input Security Guardrails:** `.rules/04-testing-and-security.md`
 
 ---
 
@@ -71,6 +72,15 @@ uv run pytest
 # Start full local stack (ContextStudio + ChromaDB + MinIO)
 docker compose up --build
 ```
+
+`Makefile`
+Always run `make check` before completing a milestone or task:
+- `make install` — Sync dependencies via `uv sync`
+- `make check` — Run full SDLC quality gate (`ruff`, `mypy`, `lint-imports`, `pytest tests/unit`)
+- `make up` / `make down` — Start or stop ChromaDB, MinIO, and ContextStudio containers
+- `make test-int` — Run integration tests against live Docker containers
+
+
 
 ---
 

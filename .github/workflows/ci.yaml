@@ -1,0 +1,38 @@
+name: ContextStudio SDLC Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gate:
+    name: Lint, Typecheck, Architecture & Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.11 and sync dependencies
+        run: uv sync --frozen
+
+      - name: Lint & Format Check (Ruff)
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+
+      - name: Static Type Check (Mypy)
+        run: uv run mypy src
+
+      - name: Hexagonal Boundary Check (import-linter)
+        run: uv run lint-imports
+
+      - name: Run Unit Tests (Pytest)
+        run: uv run pytest tests/unit

@@ -1,31 +1,37 @@
-# Project Context & Architecture Decision Record: ContextStudio
+# ContextStudio — Project Context & Architecture Decision Records (ADRs)
 
 **Project Name:** ContextStudio  
 **Status:** Architecture & Design Locked (Pre-Implementation)  
 **Target Scale:** Startup / Internal Enterprise / SMB (10–250 users, up to ~100 GB raw files, ~1M–3M vector chunks on a single node) & Single-User Agent Semantic Memory  
+**Architecture Style:** Hexagonal Architecture (Ports & Adapters) + Modular Monolith
 
 ---
 
 ## 1. Executive Summary & Core Vision
 ContextStudio is a self-hosted, cloud-parity RAG (Retrieval-Augmented Generation) ingestion gateway and read-only MCP (Model Context Protocol) knowledge server. It pairs **MinIO** (local S3-compatible object storage) with **ChromaDB** (vector search) behind a modular **FastAPI** control/data plane.
 
-The system is engineered to run 100% locally via Docker Compose with zero cloud spend, while adhering to strict **Hexagonal Architecture (Ports & Adapters)** principles so every infrastructure dependency can be swapped for managed cloud services without rewriting core domain logic.
+* **Primary Goals:** Zero-cloud local operation via Docker Compose, strict SHA-256 deduplication, full file provenance (downloadable original files), server-driven HTMX UI (zero JS build step), and read-only AI agent tooling via MCP hile adhering to strict **Hexagonal Architecture (Ports & Adapters)** principles so every infrastructure dependency can be swapped for managed cloud services without rewriting core domain logic.
+* **Non-Goals:** Distributed multi-node clustering, custom JavaScript SPA frameworks, or write/delete access from AI agents.
 
 ---
 
-## 2. Locked Architectural Decisions (ADRs)
+## 2. Locked Architecture Decision Records (ADRs)
+### ADR-001: Hexagonal Architecture (Ports & Adapters)
+* **Decision:** Isolate core domain and pipeline logic (`core/`, `domain/`) behind strict Python `Protocol` interfaces (`ports/`). Vendor SDKs (`chromadb`, `boto3`, `aiosqlite`, `pypdf`) live strictly inside `adapters/`.
+* **Rationale:** Keeps local deployment simple (single Python container + ChromaDB + MinIO) while enabling zero-rewrite swaps to AWS S3, PostgreSQL, Qdrant/pgvector, or enterprise OIDC/Okta.
 
-### ADR-001: Central Orchestrator & API Framework
-* **Decision:** Use **FastAPI** (Python 3.11+) over Flask.
-* **Rationale:** Native `asyncio` support is mandatory for parallel embedding generation (`asyncio.gather`), non-blocking communication with `chromadb.AsyncHttpClient`, automatic OpenAPI/Swagger documentation (`/docs`), and native ASGI mounting for the MCP endpoint.
+### ADR-002: Pluggable YAML-Driven Authentication (`AuthPort`)
+* **Decision:** Support a mounted `config.yaml` using a provider discriminator (`auth.provider: disabled | local | oidc`).
+  * `disabled`: Zero-friction local dev mode resolving requests to a default local admin user.
+  * `local`: Bootstraps an initial admin user in SQLite from `config.yaml` on first startup. Admin can create sub-users and issue Personal API Keys (`cs_live_...`). Supports both `HttpOnly` signed session cookies (HTMX UI) and `Authorization: Bearer` tokens (REST API & MCP agents).
+  * `oidc`: Reserved adapter contract for future Okta/Keycloak/Auth0 integration.
+* **Rationale:** Eliminates cross-tenant spoofing by deriving `tenant_id` directly from the authenticated `User` object instead of trusting client-supplied parameters.
 
-### ADR-002: Local Cloud-Parity Object Storage
-* **Decision:** Use **MinIO** (`minio/minio`) accessed exclusively via `boto3`.
-* **Rationale:** Provides an S3-compatible local vault for raw binary documents (`.pdf`, `.txt`, etc.) with a built-in web console, enabling RAG provenance (linking vector chunks back to downloadable source files) and seamless migration to AWS S3 via environment configuration.
-
-### ADR-003: Idempotency & Content-Based Deduplication
-* **Decision:** Deduplicate uploads using **`tenant_id` (`client_id`) + SHA-256 byte hash** of the incoming file stream.
-* **Rationale:** Prevents redundant embedding compute costs and duplicate vector chunks when identical files are re-uploaded under different filenames, while automatically permitting re-indexing when a file with the same name is modified.
+### ADR-003: Three-Store Data Separation
+* **Decision:**
+  1. **MinIO (`BlobStoragePort`):** Stores immutable raw binary documents (`{tenant_id}/{file_id}/{filename}`).  Use **MinIO** (`minio/minio`) accessed exclusively via `boto3` Provides an S3-compatible local vault for raw binary documents (`.pdf`, `.txt`, etc.)
+  2. **SQLite (`MetadataRepositoryPort`):** Stores structured state (`users`, `api_keys`, `files`), SHA-256 deduplication hashes, and ingestion status (`processing` -> `indexed` | `failed`).
+  3. **ChromaDB (`VectorStorePort`):** Stores dense embeddings, text chunks, and provenance metadata.
 
 ### ADR-004: Metadata & Provenance Persistence
 * **Decision:** Use **SQLite** (via async SQLAlchemy / repository pattern) for local metadata and deduplication state, upgradable to PostgreSQL.
@@ -36,12 +42,22 @@ The system is engineered to run 100% locally via Docker Compose with zero cloud 
 * **Rationale:** Enforces least-privilege security for AI agents. Only read/query tools (`list_collections`, `query_knowledge_base`, `recall_chat_memory`) are registered; ingestion and deletion capabilities are strictly excluded from the MCP surface.
 
 ### ADR-006: Frontend Stack (Server-Driven UI)
-* **Decision:** Use **Server-Side Jinja2 Templates + HTMX + Tailwind CSS (CDN)** served directly by FastAPI—no Node.js build pipeline or SPA JavaScript framework.
-* **Rationale:** Eliminates frontend build complexity and state synchronization bugs while delivering reactive partial HTML updates (file uploads, live search results, collection inspection, and file downloads).
+* **Decision:** Serve HTML templates and partial fragments directly from FastAPI using Jinja2, Tailwind CSS (CDN), and HTMX.
+* **Rationale:** Eliminates `node_modules`, CORS overhead, and frontend state duplication while supporting live polling (`hx-trigger="every 2s"`) for background ingestion status.
 
 ### ADR-007: Single-User Episodic Chat Memory Mode
 * **Decision:** Support a dedicated `chat_memory` collection pattern for storing summarized/verified Q&A exchanges.
 * **Rationale:** Reduces LLM input token usage by 80%–95% on long-running sessions by retrieving top-K relevant past context rather than replaying full chat histories. Retrieved memories must be injected at the end of prompts (immediately before the user query) to preserve LLM provider prompt-caching prefixes.
+
+
+### ADR-008: Central Orchestrator & API Framework
+* **Decision:** Use **FastAPI** over Flask.
+* **Rationale:** Native `asyncio` support is mandatory for parallel embedding generation (`asyncio.gather`), non-blocking communication with `chromadb.AsyncHttpClient`, automatic OpenAPI/Swagger documentation (`/docs`), and native ASGI mounting for the MCP endpoint.
+
+### ADR-00: Idempotency & Content-Based Deduplication
+* **Decision:** Deduplicate uploads using **`tenant_id` (`client_id`) + SHA-256 byte hash** of the incoming file stream.
+* **Rationale:** Prevents redundant embedding compute costs and duplicate vector chunks when identical files are re-uploaded under different filenames, while automatically permitting re-indexing when a file with the same name is modified.
+
 
 ---
 
@@ -59,6 +75,13 @@ To prevent vendor lock-in and allow seamless horizontal scaling beyond the singl
 * **Tenant Isolation (`tenant_id` / `client_id`):** Required on every MinIO object prefix (`{tenant_id}/{uuid}_{filename}`), every SQLite metadata row, and every vector metadata payload/query filter.
 * **Vector Versioning (`embedding_model` & `chunk_version`):** Stored on every indexed chunk to allow zero-downtime blue/green re-indexing when upgrading embedding models.
 * **Correlation IDs:** Every upload and query generates a `request_id` / `document_id` propagated across structured logs.
+
+### Single-Node Capacity Envelope & Migration Triggers
+* **Sweet Spot:** 10–250 internal users, up to 100 GB raw files in MinIO, and up to ~2M vector chunks (16–32 GB RAM).
+* **Migration Triggers:**
+  * *RAM Wall (>3M chunks):* Swap `ChromaHttpAdapter` for Qdrant or `pgvector`.
+  * *Write-Lock Wall (high concurrent uploads):* Swap `SqliteAsyncAdapter` for PostgreSQL + Redis/ARQ workers.
+  * *Enterprise SSO:* Implement `OidcAuthAdapter` satisfying `AuthPort`.
 
 ---
 
