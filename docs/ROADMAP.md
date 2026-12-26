@@ -24,22 +24,22 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 
 ---
 
-## Milestone 2: Domain Models, Ports & Infrastructure Adapters
+## Milestone 2: Domain Models, Ports & Infrastructure Adapters (COMPLETED)
 **Goal:** Build Hexagonal boundaries, `AuthPort`, and concrete adapters with embedding dimension validation.
 
 ### Tasks
-- [ ] Define domain entities (`User`, `ApiKey`, `FileRecord`, `TextChunk`, `SearchResult`, `CollectionInfo`) and domain exceptions (`DimensionMismatchError`, `AuthenticationError`, `AuthorizationError`) in `src/contextstudio/domain/`.
-- [ ] Define `Protocol` interfaces in `src/contextstudio/ports/` (`BlobStoragePort`, `VectorStorePort`, `EmbedderPort`, `MetadataRepositoryPort`, `AuthPort`).
-- [ ] Implement `MinioBoto3Adapter` (wrapping `boto3` calls in `asyncio.to_thread`).
-- [ ] Implement `ChromaHttpAdapter` (`chromadb.AsyncHttpClient` with mandatory `tenant_id` filters and collection embedding-dimension verification on access).
-- [ ] Implement `SqliteAsyncAdapter` (`aiosqlite` creating `users`, `api_keys`, and `files` tables with composite unique constraint).
-- [ ] Implement `LocalSqliteAuthAdapter` (bootstrapping admin user from `config.yaml` on startup, Argon2/bcrypt password verification, signed session tokens, and SHA-256 API key resolution) plus a `DisabledAuthAdapter` for `provider: disabled`.
-- [ ] Implement `AsyncBatchEmbedderAdapter` with bounded concurrency (`asyncio.Semaphore`).
-- [ ] Implement in-memory Fake Adapters in `tests/conftest.py` per `.rules/04-testing-and-security.md`.
+- [x] Define domain entities (`AuthenticatedUser`, `UserRecord`, `ApiKeyRecord`, `FileRecord`, `TextChunk`, `SearchResult`, `CollectionInfo`) and domain exceptions (`DimensionMismatchError`, `AuthenticationError`, `AuthorizationError`, etc.) in `src/contextstudio/domain/`.
+- [x] Define `Protocol` interfaces in `src/contextstudio/ports/` (`BlobStoragePort`, `VectorStorePort`, `EmbedderPort`, `MetadataRepositoryPort`, `AuthPort`, `TextExtractorPort`).
+- [x] Implement `MinioBoto3Adapter` (wrapping `boto3` calls in `asyncio.to_thread`).
+- [x] Implement `ChromaHttpAdapter` (`chromadb.AsyncHttpClient` with `{tenant_id}__{collection_name}` namespacing and collection embedding-dimension verification on access).
+- [x] Implement `SqliteAsyncAdapter` (`aiosqlite` creating `users`, `api_keys`, and `files` tables with composite unique constraint and startup crash recovery).
+- [x] Implement `LocalSqliteAuthAdapter` (bootstrapping admin user from `config.yaml` on startup, Argon2 password verification, signed session tokens, and SHA-256 API key resolution) plus `DisabledAuthAdapter` for `provider: disabled`.
+- [x] Implement `AsyncBatchEmbedderAdapter` with bounded concurrency (`asyncio.Semaphore`).
+- [x] Implement in-memory Fake Adapters in `tests/conftest.py` and live Docker integration tests in `tests/integration/test_adapters_live.py`.
 
 ### Definition of Done
-- Unit and integration tests verify every adapter independently.
-- `make check` exits with code `0` (zero vendor SDK imports outside `adapters/`).
+- [x] Unit and integration tests verify each adapter independently (`make check` and `make test-int` green).
+- [x] `make check` exits with code `0` (zero vendor SDK imports outside `adapters/`).
 
 
 ---
