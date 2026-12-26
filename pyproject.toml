@@ -65,6 +65,7 @@ markers = [
 
 [tool.importlinter]
 root_package = "contextstudio"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Hexagonal Dependency Direction (Core & Domain Isolation)"
