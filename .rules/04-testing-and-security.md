@@ -24,6 +24,7 @@ tests/
 * **Strong Cryptography:** Hash user passwords with Argon2/bcrypt (`pwdlib` or `bcrypt`). Hash Personal API Keys (`cs_live_...`) with `SHA-256` before storing in SQLite; display raw API keys only once upon creation.
 * **Cookie Hardening:** Session cookies must set `httponly=True`, `samesite="lax"`, and `secure=settings.cookie_secure`.
 * **CSRF Protection on Cookie Mutations:** Any state-changing request (`POST`, `PUT`, `DELETE`) authenticated via the `HttpOnly` session cookie must require the `HX-Request: true` header (or an explicit `X-CSRF-Token` header). Requests authenticated via `Authorization: Bearer cs_live_...` are exempt from CSRF checks.
+* **Lint-Clean Credential Checks (`Ruff S105/S106`):** Never hardcode placeholder password strings or `"0.0.0.0"` defaults in `src/`. Check weak placeholders against module-level sets/constants, and keep `"tests/*" = ["S105", "S106"]` in `pyproject.toml` per-file ignores.
 
 
 ## 3. Input Validation & Upload Guardrails
