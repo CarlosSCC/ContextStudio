@@ -1,5 +1,14 @@
 # ContextStudio
 
+[![CI Quality Gate](https://github.com/CarlosSCC/ContextStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/CarlosSCC/ContextStudio/actions/workflows/ci.yml)
+![Python 3.14+](https://shields.io)
+![FastAPI](https://shields.io)
+![MCP Ready](https://shields.io)
+![Architecture](https://shields.io)
+![License: MIT](https://shields.io)
+
+> Self-hosted RAG ingestion gateway, S3-compatible document vault, and scoped read-only MCP knowledge server.
+
 **Self-hosted, cloud-parity RAG ingestion gateway, document provenance vault, and read-only MCP knowledge server.**
 
 ContextStudio bridges local object storage (**MinIO**), vector retrieval (**ChromaDB**), and AI agent tooling (**Model Context Protocol**) behind a modular **FastAPI** control/data plane and a zero-JavaScript **HTMX** dashboard. Built on Hexagonal Architecture (Ports & Adapters), it runs 100% locally via Docker Compose today while allowing any storage, vector, or embedding backend to swap cleanly for managed cloud services tomorrow.
