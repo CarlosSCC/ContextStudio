@@ -8,19 +8,19 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 **Goal:** Establish the repository layout, YAML + `pydantic-settings` configuration, and multi-container Docker Compose stack.
 
 ### Tasks
-- [ ] Create `src/contextstudio/` package hierarchy (`domain/`, `ports/`, `core/`, `adapters/`, `api/`, `web/`, `mcp/`).
-- [ ] Implement `src/contextstudio/config.py` loading `config.yaml` with environment variable overrides (`auth.provider: disabled | local | oidc`, storage, vector store, embeddings) and create `config.example.yaml` + `.env.example`.
-- [ ] Create `Dockerfile` (multi-stage slim Python 3.11 image using `uv`) and `docker-compose.yml` running:
+- [x] Create `src/contextstudio/` package hierarchy (`domain/`, `ports/`, `core/`, `adapters/`, `api/`, `web/`, `mcp/`).
+- [x] Implement `src/contextstudio/config.py` loading `config.yaml` with environment variable overrides (`auth.provider: disabled | local | oidc`, storage, vector store, embeddings) and create `config.example.yaml` + `.env.example`.
+- [x] Create `Dockerfile` (slim Python 3.14 image using `uv`) and `docker-compose.yml` running:
   - `chromadb` (`chromadb/chroma:latest` on port `8000`)
-  - `minio` (`minio/minio:latest` on ports `9000` API / `9001` Console, auto-creating default bucket)
+  - `minio` (`pgsty/minio:latest` on ports `9000` API / `9001` Console, auto-creating default bucket; swappable to RustFS/SeaweedFS via `BlobStoragePort`)
   - `contextstudio` (FastAPI app on port `8080` with mounted `config.yaml`)
-- [ ] Implement `GET /health` verifying connectivity to SQLite, MinIO, and ChromaDB.
-- [ ] Create initial `tests/conftest.py` and `tests/unit/test_config.py`.
+- [x] Implement `GET /health` verifying connectivity to SQLite, MinIO, and ChromaDB.
+- [x] Create initial `tests/conftest.py` and `tests/unit/test_config.py`.
 
 ### Definition of Done
-- `docker compose up --build` starts all three services with healthy status checks.
-- `curl http://localhost:8080/health` returns `200 OK` with `"status": "healthy"`.
-- `make check` exits with code `0` (`ruff`, `mypy`, `lint-imports`, and `pytest tests/unit` green).
+- [x] `docker compose up --build` starts all three services with healthy status checks.
+- [x] `curl http://localhost:8080/health` returns `200 OK` with `"status": "healthy"`.
+- [x] `make check` exits with code `0` (`ruff`, `mypy`, `lint-imports`, and `pytest tests/unit` green).
 
 ---
 

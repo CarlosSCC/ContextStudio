@@ -20,7 +20,7 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python 3.11 and sync dependencies
+      - name: Set up Python 3.14 and sync dependencies
         run: uv sync --frozen
 
       - name: Lint & Format Check (Ruff)

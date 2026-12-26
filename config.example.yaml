@@ -1,0 +1,38 @@
+app:
+  host: "0.0.0.0"
+  port: 8080
+  max_upload_mb: 50
+  session_secret_key: "change-me-in-production"
+  cookie_secure: false
+
+database:
+  sqlite_path: "/app/data/contextstudio.db"
+
+auth:
+  provider: "disabled" # Options: "disabled" | "local" | "oidc"
+  local:
+    bootstrap_admin_username: "admin"
+    bootstrap_admin_password: "change-me-now"
+    default_tenant_id: "default"
+    session_ttl_hours: 24
+  oidc:
+    issuer_url: ""
+    client_id: ""
+    client_secret: ""
+
+storage:
+  endpoint_url: "http://minio:9000"
+  access_key: "minioadmin"
+  secret_key: "minioadmin"
+  bucket_name: "contextstudio-vault"
+
+vector_store:
+  host: "chromadb"
+  port: 8000
+
+embeddings:
+  provider: "local"
+  model_name: "all-MiniLM-L6-v2"
+  dimensions: 384
+  api_base_url: ""
+  api_key: ""
