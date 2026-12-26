@@ -28,6 +28,9 @@ auth:
     client_id: ""
     client_secret: ""
 
+database:
+  sqlite_path: "/app/data/contextstudio.db"
+
 storage:
   endpoint_url: "http://minio:9000"
   access_key: "minioadmin"
@@ -119,6 +122,9 @@ Every vector upserted into `VectorStorePort` must adhere to this metadata struct
 }
 ```
 
+Physical Collection Isolation: ChromaHttpAdapter internally maps every user-facing collection_name to f"{tenant_id}__{collection_name}" inside ChromaDB while returning the clean collection_name in all API, UI, and MCP responses. This prevents cross-tenant name and embedding-dimension collisions.
+
+
 ---
 
 ## 4. REST JSON API Endpoints (`/api`)
@@ -165,6 +171,20 @@ All `/api/*` endpoints (except `/api/auth/login`) require either a valid `HttpOn
   }
   ```
 
+### 4.3b Direct Text Ingestion (Chat Memory & Snippets)
+* **`POST /api/ingest/text`** (`application/json`)
+* **Request Body:**
+  ```json
+  {
+    "collection_name": "chat_memory",
+    "text": "User decided to use Hexagonal Architecture with SQLite and MinIO.",
+    "source_label": "session-2026-12-25"
+  }
+  ```
+* **Behavior:** Hashes `text` with SHA-256 for deduplication, skips MinIO object upload (setting `minio_key` to `inline://{file_id}`), and indexes chunks directly into `VectorStorePort`.
+* **Response:** `202 Accepted` (`{"status": "processing", "duplicate": false, "file_id": "..."}`) or `200 OK` (`{"status": "skipped", "duplicate": true}`).
+
+
 ### 4.4 List Files (Paginated)
 * **`GET /api/files?collection_name={optional}&limit=50&offset=0`**
 * **Constraints:** `limit` default `50`, min `1`, max `200`; `offset` default `0`, min `0`.
@@ -190,6 +210,14 @@ All `/api/*` endpoints (except `/api/auth/login`) require either a valid `HttpOn
 ### 4.7 List Collections & Semantic Search
 * **`GET /api/collections`** -> Lists collections and chunk counts scoped to `User.tenant_id`.
 * **`POST /api/query`**: Body `{"collection_name": "general", "query": "...", "n_results": 5}` (`1 <= n_results <= 25`) -> Returns top matches with `download_url` provenance.
+
+### 4.8 Standard Error Envelope
+All `4xx`/`5xx` JSON responses follow:
+```json
+{
+  "detail": "Human-readable error description",
+  "code": "UNAUTHORIZED | FORBIDDEN | NOT_FOUND | DUPLICATE_FILE | DIMENSION_MISMATCH | PAYLOAD_TOO_LARGE"
+}
 
 ## 5. Read-Only MCP Server Specification (`/mcp`)
 

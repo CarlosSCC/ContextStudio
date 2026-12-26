@@ -23,6 +23,8 @@ tests/
 * **Pluggable `AuthPort` Only:** Route handlers (`api/`, `web/`, `mcp/`) must resolve callers via `AuthPort` (`AuthenticatedUser`). Never query password hashes or parse raw cookies directly inside route functions.
 * **Strong Cryptography:** Hash user passwords with Argon2/bcrypt (`pwdlib` or `bcrypt`). Hash Personal API Keys (`cs_live_...`) with `SHA-256` before storing in SQLite; display raw API keys only once upon creation.
 * **Cookie Hardening:** Session cookies must set `httponly=True`, `samesite="lax"`, and `secure=settings.cookie_secure`.
+* **CSRF Protection on Cookie Mutations:** Any state-changing request (`POST`, `PUT`, `DELETE`) authenticated via the `HttpOnly` session cookie must require the `HX-Request: true` header (or an explicit `X-CSRF-Token` header). Requests authenticated via `Authorization: Bearer cs_live_...` are exempt from CSRF checks.
+
 
 ## 3. Input Validation & Upload Guardrails
 * **Filename Path-Traversal Defense:** Never trust `UploadFile.filename` directly. Strip directory components with `Path(raw_name).name` and sanitize characters using an allowlist regex (`[^a-zA-Z0-9._-]`) before constructing `minio_key`.
