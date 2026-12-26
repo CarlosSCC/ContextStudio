@@ -1,50 +1,109 @@
-import asyncio
-from pathlib import Path
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
-import aiosqlite
-import boto3
 import httpx
-from botocore.client import Config as BotoConfig
-from fastapi import FastAPI, status
+from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
+from contextstudio.adapters.auth_disabled import DisabledAuthAdapter
+from contextstudio.adapters.auth_local import LocalSqliteAuthAdapter
+from contextstudio.adapters.chroma_store import ChromaHttpAdapter
+from contextstudio.adapters.document_extractor import PypdfTextExtractorAdapter
+from contextstudio.adapters.embedder import AsyncBatchEmbedderAdapter
+from contextstudio.adapters.minio_storage import MinioBoto3Adapter
+from contextstudio.adapters.sqlite_repo import SqliteAsyncAdapter
+from contextstudio.api.routes import router as api_router
 from contextstudio.config import Settings, get_settings
+from contextstudio.core.ingestion import IngestionService
+from contextstudio.core.retrieval import RetrievalService
+from contextstudio.domain.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    ContextStudioError,
+    DimensionMismatchError,
+    DuplicateFileError,
+    PayloadTooLargeError,
+    ResourceNotFoundError,
+    UnsupportedMediaTypeError,
+)
+from contextstudio.ports.interfaces import AuthPort
 
 
-def _check_minio_sync(settings: Settings) -> str:
-    client = boto3.client(
-        "s3",
-        endpoint_url=settings.storage.endpoint_url,
-        aws_access_key_id=settings.storage.access_key,
-        aws_secret_access_key=settings.storage.secret_key,
-        config=BotoConfig(connect_timeout=2, read_timeout=2, retries={"max_attempts": 1}),
-    )
-    buckets = [b["Name"] for b in client.list_buckets().get("Buckets", [])]
-    if settings.storage.bucket_name not in buckets:
-        client.create_bucket(Bucket=settings.storage.bucket_name)
-    return "ok"
-
-
-async def _check_sqlite(settings: Settings) -> str:
-    db_path = Path(settings.database.sqlite_path)
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    async with aiosqlite.connect(db_path) as db:
-        await db.execute("SELECT 1")
-    return "ok"
-
-
-async def _check_chroma(settings: Settings) -> str:
-    url = f"http://{settings.vector_store.host}:{settings.vector_store.port}/api/v2/heartbeat"
-    async with httpx.AsyncClient(timeout=2.0) as client:
-        resp = await client.get(url)
-        resp.raise_for_status()
-    return "ok"
+def _status_for_error(exc: ContextStudioError) -> int:
+    if isinstance(exc, AuthenticationError):
+        return status.HTTP_401_UNAUTHORIZED
+    if isinstance(exc, AuthorizationError):
+        return status.HTTP_403_FORBIDDEN
+    if isinstance(exc, ResourceNotFoundError):
+        return status.HTTP_404_NOT_FOUND
+    if isinstance(exc, DuplicateFileError):
+        return status.HTTP_409_CONFLICT
+    if isinstance(exc, PayloadTooLargeError):
+        return status.HTTP_413_CONTENT_TOO_LARGE
+    if isinstance(exc, UnsupportedMediaTypeError):
+        return status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+    if isinstance(exc, DimensionMismatchError):
+        return status.HTTP_422_UNPROCESSABLE_ENTITY
+    return status.HTTP_400_BAD_REQUEST
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
-    app = FastAPI(title="ContextStudio", version="0.1.0")
+
+    storage = MinioBoto3Adapter(cfg.storage)
+    repo = SqliteAsyncAdapter(cfg.database.sqlite_path)
+    vectors = ChromaHttpAdapter(cfg.vector_store)
+    embedder = AsyncBatchEmbedderAdapter(cfg.embeddings)
+    extractor = PypdfTextExtractorAdapter()
+
+    auth_port: AuthPort
+    if cfg.auth.provider == "local":
+        auth_port = LocalSqliteAuthAdapter(
+            repo=repo,
+            config=cfg.auth.local,
+            session_secret_key=cfg.app.session_secret_key,
+        )
+    else:
+        auth_port = DisabledAuthAdapter(default_tenant_id=cfg.auth.local.default_tenant_id)
+
+    ingestion_service = IngestionService(
+        storage=storage,
+        metadata_repo=repo,
+        vector_store=vectors,
+        embedder=embedder,
+        extractor=extractor,
+        max_upload_mb=cfg.app.max_upload_mb,
+    )
+    retrieval_service = RetrievalService(
+        storage=storage,
+        metadata_repo=repo,
+        vector_store=vectors,
+        embedder=embedder,
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        await repo.initialize()
+        await auth_port.bootstrap()
+        await ingestion_service.recover_stuck_jobs()
+        await storage.ensure_bucket()
+        yield
+
+    app = FastAPI(title="ContextStudio", version="0.1.0", lifespan=lifespan)
+    app.state.settings = cfg
+    app.state.auth_port = auth_port
+    app.state.ingestion_service = ingestion_service
+    app.state.retrieval_service = retrieval_service
+
+    @app.exception_handler(ContextStudioError)
+    async def domain_exception_handler(request: Request, exc: ContextStudioError) -> JSONResponse:
+        return JSONResponse(
+            status_code=_status_for_error(exc),
+            content={"detail": exc.message, "code": exc.code},
+        )
+
+    app.include_router(api_router)
 
     @app.get("/health", tags=["system"])
     async def health_check() -> JSONResponse:
@@ -52,19 +111,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         overall_healthy = True
 
         try:
-            services["sqlite"] = await _check_sqlite(cfg)
+            await repo.initialize()
+            services["sqlite"] = "ok"
         except Exception as exc:
             services["sqlite"] = f"error: {exc}"
             overall_healthy = False
 
         try:
-            services["minio"] = await asyncio.to_thread(_check_minio_sync, cfg)
+            await storage.ensure_bucket()
+            services["minio"] = "ok"
         except Exception as exc:
             services["minio"] = f"error: {exc}"
             overall_healthy = False
 
         try:
-            services["vector_store"] = await _check_chroma(cfg)
+            url = f"http://{cfg.vector_store.host}:{cfg.vector_store.port}/api/v2/heartbeat"
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                resp = await client.get(url)
+                resp.raise_for_status()
+            services["vector_store"] = "ok"
         except Exception as exc:
             services["vector_store"] = f"error: {exc}"
             overall_healthy = False
