@@ -18,7 +18,7 @@ ContextStudio is a self-hosted, cloud-parity RAG (Retrieval-Augmented Generation
 ## 2. Locked Architecture Decision Records (ADRs)
 ### ADR-001: Hexagonal Architecture (Ports & Adapters)
 * **Decision:** Isolate core domain and pipeline logic (`core/`, `domain/`) behind strict Python `Protocol` interfaces (`ports/`). Vendor SDKs (`chromadb`, `boto3`, `aiosqlite`, `pypdf`) live strictly inside `adapters/`.
-* **Rationale:** Keeps local deployment simple (single Python container + ChromaDB + MinIO) while enabling zero-rewrite swaps to AWS S3, PostgreSQL, Qdrant/pgvector, or enterprise OIDC/Okta.
+* **Rationale:** Keeps local deployment simple (single Python container + ChromaDB + pgsty/MinIO) while enabling zero-rewrite swaps to AWS S3, PostgreSQL, Qdrant/pgvector, or enterprise OIDC/Okta.
 
 ### ADR-002: Pluggable YAML-Driven Authentication (`AuthPort`)
 * **Decision:** Support a mounted `config.yaml` using a provider discriminator (`auth.provider: disabled | local | oidc`).
@@ -29,7 +29,7 @@ ContextStudio is a self-hosted, cloud-parity RAG (Retrieval-Augmented Generation
 
 ### ADR-003: Three-Store Data Separation
 * **Decision:**
-  1. **MinIO (`BlobStoragePort`):** Stores immutable raw binary documents (`{tenant_id}/{file_id}/{filename}`).  Use **MinIO** (`minio/minio`) accessed exclusively via `boto3` Provides an S3-compatible local vault for raw binary documents (`.pdf`, `.txt`, etc.)
+  1. **S3-Compatible Object Vault (`BlobStoragePort`):** Uses `pgsty/minio:latest` locally (replacing the archived `minio/minio` Docker Hub image) to store immutable raw binary documents (`{tenant_id}/{file_id}/{filename}`). Easily swappable for RustFS, SeaweedFS, or AWS S3 via `BlobStoragePort`.
   2. **SQLite (`MetadataRepositoryPort`):** Stores structured state (`users`, `api_keys`, `files`), SHA-256 deduplication hashes, and ingestion status (`processing` -> `indexed` | `failed`).
   3. **ChromaDB (`VectorStorePort`):** Stores dense embeddings, text chunks, and provenance metadata.
 
