@@ -174,3 +174,51 @@ class IngestionService:
                 status="failed",
                 error_message=str(exc),
             )
+
+    async def prepare_text_ingestion(
+        self,
+        user: AuthenticatedUser,
+        text: str,
+        collection_name: str = "chat_memory",
+        source_label: str | None = None,
+    ) -> tuple[IngestionOutcome, bytes]:
+        encoded = text.encode("utf-8")
+        if len(encoded) > self._max_bytes:
+            max_bytes = self._max_bytes // (1024 * 1024)
+            raise PayloadTooLargeError(
+                f"Text payload exceeds maximum allowed size of {max_bytes} MB."
+            )
+
+        sha256_hash = hashlib.sha256(encoded).hexdigest()
+        existing = await self._repo.get_file_by_hash(
+            tenant_id=user.tenant_id,
+            collection_name=collection_name,
+            sha256_hash=sha256_hash,
+        )
+        if existing is not None and existing.status in {"indexed", "processing"}:
+            return IngestionOutcome(record=existing, duplicate=True), encoded
+
+        file_id = str(uuid4())
+        clean_label = sanitize_filename(
+            f"{source_label}.txt" if source_label else f"memory_{file_id[:8]}.txt"
+        )
+        now = datetime.now(UTC)
+
+        record = FileRecord(
+            file_id=file_id,
+            tenant_id=user.tenant_id,
+            uploaded_by=user.username,
+            filename=clean_label,
+            content_type="text/plain",
+            file_size_bytes=len(encoded),
+            sha256_hash=sha256_hash,
+            minio_key=f"inline://{file_id}",
+            collection_name=collection_name,
+            status="processing",
+            chunk_count=0,
+            embedding_model=self._embedder.model_name,
+            created_at=now,
+            error_message=None,
+        )
+        await self._repo.upsert_file(record)
+        return IngestionOutcome(record=record, duplicate=False), encoded

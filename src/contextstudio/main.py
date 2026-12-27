@@ -13,6 +13,7 @@ from contextstudio.adapters.document_extractor import PypdfTextExtractorAdapter
 from contextstudio.adapters.embedder import AsyncBatchEmbedderAdapter
 from contextstudio.adapters.minio_storage import MinioBoto3Adapter
 from contextstudio.adapters.sqlite_repo import SqliteAsyncAdapter
+from contextstudio.api.auth_routes import auth_router
 from contextstudio.api.routes import router as api_router
 from contextstudio.config import Settings, get_settings
 from contextstudio.core.ingestion import IngestionService
@@ -27,7 +28,14 @@ from contextstudio.domain.exceptions import (
     ResourceNotFoundError,
     UnsupportedMediaTypeError,
 )
-from contextstudio.ports.interfaces import AuthPort
+from contextstudio.ports.interfaces import (
+    AuthPort,
+    BlobStoragePort,
+    EmbedderPort,
+    MetadataRepositoryPort,
+    TextExtractorPort,
+    VectorStorePort,
+)
 
 
 def _status_for_error(exc: ContextStudioError) -> int:
@@ -48,51 +56,64 @@ def _status_for_error(exc: ContextStudioError) -> int:
     return status.HTTP_400_BAD_REQUEST
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    storage: BlobStoragePort | None = None,
+    metadata_repo: MetadataRepositoryPort | None = None,
+    vector_store: VectorStorePort | None = None,
+    embedder: EmbedderPort | None = None,
+    extractor: TextExtractorPort | None = None,
+    auth_port: AuthPort | None = None,
+) -> FastAPI:
     cfg = settings or get_settings()
 
-    storage = MinioBoto3Adapter(cfg.storage)
-    repo = SqliteAsyncAdapter(cfg.database.sqlite_path)
-    vectors = ChromaHttpAdapter(cfg.vector_store)
-    embedder = AsyncBatchEmbedderAdapter(cfg.embeddings)
-    extractor = PypdfTextExtractorAdapter()
+    active_storage: BlobStoragePort = storage or MinioBoto3Adapter(cfg.storage)
+    active_repo: MetadataRepositoryPort = metadata_repo or SqliteAsyncAdapter(
+        cfg.database.sqlite_path
+    )
+    active_vectors: VectorStorePort = vector_store or ChromaHttpAdapter(cfg.vector_store)
+    active_embedder: EmbedderPort = embedder or AsyncBatchEmbedderAdapter(cfg.embeddings)
+    active_extractor: TextExtractorPort = extractor or PypdfTextExtractorAdapter()
 
-    auth_port: AuthPort
-    if cfg.auth.provider == "local":
-        auth_port = LocalSqliteAuthAdapter(
-            repo=repo,
+    active_auth: AuthPort
+    if auth_port is not None:
+        active_auth = auth_port
+    elif cfg.auth.provider == "local":
+        active_auth = LocalSqliteAuthAdapter(
+            repo=active_repo,
             config=cfg.auth.local,
             session_secret_key=cfg.app.session_secret_key,
         )
     else:
-        auth_port = DisabledAuthAdapter(default_tenant_id=cfg.auth.local.default_tenant_id)
+        active_auth = DisabledAuthAdapter(default_tenant_id=cfg.auth.local.default_tenant_id)
 
     ingestion_service = IngestionService(
-        storage=storage,
-        metadata_repo=repo,
-        vector_store=vectors,
-        embedder=embedder,
-        extractor=extractor,
+        storage=active_storage,
+        metadata_repo=active_repo,
+        vector_store=active_vectors,
+        embedder=active_embedder,
+        extractor=active_extractor,
         max_upload_mb=cfg.app.max_upload_mb,
     )
     retrieval_service = RetrievalService(
-        storage=storage,
-        metadata_repo=repo,
-        vector_store=vectors,
-        embedder=embedder,
+        storage=active_storage,
+        metadata_repo=active_repo,
+        vector_store=active_vectors,
+        embedder=active_embedder,
     )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        await repo.initialize()
-        await auth_port.bootstrap()
+        await active_repo.initialize()
+        await active_auth.bootstrap()
         await ingestion_service.recover_stuck_jobs()
-        await storage.ensure_bucket()
+        await active_storage.ensure_bucket()
         yield
 
     app = FastAPI(title="ContextStudio", version="0.1.0", lifespan=lifespan)
     app.state.settings = cfg
-    app.state.auth_port = auth_port
+    app.state.auth_port = active_auth
     app.state.ingestion_service = ingestion_service
     app.state.retrieval_service = retrieval_service
 
@@ -104,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(api_router)
+    app.include_router(auth_router)
 
     @app.get("/health", tags=["system"])
     async def health_check() -> JSONResponse:
@@ -111,14 +133,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         overall_healthy = True
 
         try:
-            await repo.initialize()
+            await active_repo.initialize()
             services["sqlite"] = "ok"
         except Exception as exc:
             services["sqlite"] = f"error: {exc}"
             overall_healthy = False
 
         try:
-            await storage.ensure_bucket()
+            await active_storage.ensure_bucket()
             services["minio"] = "ok"
         except Exception as exc:
             services["minio"] = f"error: {exc}"
