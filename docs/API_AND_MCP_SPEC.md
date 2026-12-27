@@ -141,6 +141,9 @@ All `/api/*` endpoints (except `/api/auth/login`) require either a valid `HttpOn
 * **`POST /api/users`** *(Admin role required)*: Body `{"username": "...", "password": "...", "role": "member"}` -> Creates sub-user in the same `tenant_id` (`201 Created`).
 * **`POST /api/api-keys`**: Body `{"name": "Claude MCP"}` -> Returns `{"key_id": "...", "raw_key": "cs_live_..."}` **once**.
 * **`DELETE /api/api-keys/{key_id}`**: Revokes key owned by the current user (`204 No Content`).
+* **`GET /api/auth/me`**: Returns the currently authenticated user's profile (`200 OK`).
+* **`GET /api/api-keys`**: Lists Personal API Keys owned by the current user (`200 OK`, prefixes only—never raw keys).
+
 
 ### 4.3 Upload & Ingest File
 * **`POST /api/upload`** (`multipart/form-data`: `file`, `collection_name="general"`)
