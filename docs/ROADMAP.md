@@ -4,7 +4,7 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 
 ---
 
-## Milestone 1: Infrastructure, YAML Config & Project Skeleton
+## Milestone 1: Infrastructure, YAML Config & Project Skeleton (COMPLETED)
 **Goal:** Establish the repository layout, YAML + `pydantic-settings` configuration, and multi-container Docker Compose stack.
 
 ### Tasks
@@ -44,17 +44,17 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 
 ---
 
-## Milestone 3: Core Services, Auth Dependencies & REST API
+## Milestone 3: Core Services, Auth Dependencies & REST API (COMPLETED)
 **Goal:** Implement the ingestion pipeline, startup crash recovery, file deletion, user/API-key management, and REST endpoints.
 
 ### Tasks
-- [ ] Implement `DocumentExtractor` supporting `.pdf` (`pypdf`), `.txt`, and `.md` with configurable sliding-window chunking.
-- [ ] Implement `IngestionService` in `src/contextstudio/core/ingestion.py`:
+- [x] Implement `DocumentExtractor` supporting `.pdf` (`pypdf`), `.txt`, and `.md` with configurable sliding-window chunking.
+- [x] Implement `IngestionService` in `src/contextstudio/core/ingestion.py`:
   - Streaming SHA-256 deduplication check (allowing retry if existing row `status == 'failed'`).
   - MinIO upload -> async background extraction, parallel embedding, and vector upsert.
   - Startup recovery hook marking any lingering `status == 'processing'` rows as `failed` (`"Interrupted by server restart"`).
-- [ ] Implement `RetrievalService` in `src/contextstudio/core/retrieval.py` (tenant-scoped vector search, MinIO download stream proxy, and full cascade `delete_file` removing vectors + MinIO object + SQLite row).
-- [ ] Wire FastAPI `get_current_user` / `require_admin` dependencies and all `/api/*` endpoints from `docs/API_AND_MCP_SPEC.md` (including paginated `GET /api/files` and `DELETE /api/files/{id}`).
+- [x] Implement `RetrievalService` in `src/contextstudio/core/retrieval.py` (tenant-scoped vector search, MinIO download stream proxy, and full cascade `delete_file` removing vectors + MinIO object + SQLite row).
+- [x] Wire FastAPI `get_current_user` / `require_admin` dependencies and all `/api/*` endpoints from `docs/API_AND_MCP_SPEC.md` (including paginated `GET /api/files` and `DELETE /api/files/{id}`).
 
 ### Definition of Done
 - Full upload -> embed -> query -> download -> delete lifecycle works end-to-end with `auth.provider: local`.
