@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -61,3 +61,49 @@ class QueryMatchResponse(BaseModel):
 class QueryResponse(BaseModel):
     query: str
     matches: list[QueryMatchResponse]
+
+
+class TextIngestRequest(BaseModel):
+    collection_name: str = Field(default="chat_memory", min_length=1, max_length=100)
+    text: str = Field(..., min_length=1)
+    source_label: str | None = Field(default=None, max_length=120)
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=64)
+    password: str = Field(..., min_length=1, max_length=256)
+
+
+class UserProfileResponse(BaseModel):
+    user_id: str
+    username: str
+    tenant_id: str
+    role: str
+    is_active: bool = True
+    created_at: datetime | None = None
+
+
+class CreateUserRequest(BaseModel):
+    username: str = Field(..., min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9._-]+$")
+    password: str = Field(..., min_length=8, max_length=256)
+    role: Literal["admin", "member"] = "member"
+
+
+class CreateApiKeyRequest(BaseModel):
+    name: str = Field(default="Personal API Key", min_length=1, max_length=100)
+
+
+class ApiKeyItemResponse(BaseModel):
+    key_id: str
+    name: str
+    key_prefix: str
+    created_at: datetime
+    last_used_at: datetime | None = None
+
+
+class ApiKeyCreatedResponse(BaseModel):
+    key_id: str
+    name: str
+    key_prefix: str
+    raw_key: str
+    created_at: datetime

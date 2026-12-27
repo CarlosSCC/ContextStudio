@@ -22,14 +22,18 @@ from contextstudio.api.schemas import (
     QueryMatchResponse,
     QueryRequest,
     QueryResponse,
+    TextIngestRequest,
     UploadResponse,
 )
 from contextstudio.core.ingestion import IngestionService
 from contextstudio.core.retrieval import RetrievalService
+from contextstudio.domain.exceptions import AuthorizationError
 from contextstudio.domain.models import AuthenticatedUser, FileRecord
 from contextstudio.ports.interfaces import AuthPort
 
 router = APIRouter(prefix="/api", tags=["rag"])
+
+_STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 def _to_file_response(rec: FileRecord) -> FileItemResponse:
@@ -52,13 +56,34 @@ def _to_file_response(rec: FileRecord) -> FileItemResponse:
 async def get_current_user(
     request: Request,
     authorization: Annotated[str | None, Header()] = None,
+    hx_request: Annotated[str | None, Header()] = None,
+    x_csrf_token: Annotated[str | None, Header()] = None,
 ) -> AuthenticatedUser:
     auth_port: AuthPort = request.app.state.auth_port
     bearer: str | None = None
     if authorization and authorization.lower().startswith("bearer "):
         bearer = authorization[7:].strip()
     session_cookie = request.cookies.get("cs_session")
+
+    # Enforce CSRF header when a state-changing request relies on a browser session cookie
+    if (
+        bearer is None
+        and session_cookie is not None
+        and request.method in _STATE_CHANGING_METHODS
+        and hx_request != "true"
+        and not x_csrf_token
+    ):
+        raise AuthorizationError("Missing CSRF header (HX-Request or X-CSRF-Token).")
+
     return await auth_port.resolve_user(bearer_token=bearer, session_cookie=session_cookie)
+
+
+async def require_admin(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+) -> AuthenticatedUser:
+    if user.role != "admin":
+        raise AuthorizationError("Administrator privileges required.")
+    return user
 
 
 def get_ingestion_service(request: Request) -> IngestionService:
@@ -98,6 +123,40 @@ async def upload_document(
         return JSONResponse(status_code=status.HTTP_200_OK, content=payload.model_dump(mode="json"))
 
     background_tasks.add_task(ingestion.process_uploaded_file, outcome.record, raw_bytes)
+    payload = UploadResponse(
+        status="processing",
+        duplicate=False,
+        file=_to_file_response(outcome.record),
+    )
+    return JSONResponse(
+        status_code=status.HTTP_202_ACCEPTED, content=payload.model_dump(mode="json")
+    )
+
+
+@router.post("/ingest/text", response_model=UploadResponse)
+async def ingest_raw_text(
+    body: TextIngestRequest,
+    background_tasks: BackgroundTasks,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    ingestion: Annotated[IngestionService, Depends(get_ingestion_service)],
+) -> JSONResponse:
+    outcome, encoded = await ingestion.prepare_text_ingestion(
+        user=user,
+        text=body.text,
+        collection_name=body.collection_name.strip(),
+        source_label=body.source_label,
+    )
+
+    if outcome.duplicate:
+        payload = UploadResponse(
+            status="skipped",
+            duplicate=True,
+            message="Identical text snippet already indexed or processing in this collection.",
+            file=_to_file_response(outcome.record),
+        )
+        return JSONResponse(status_code=status.HTTP_200_OK, content=payload.model_dump(mode="json"))
+
+    background_tasks.add_task(ingestion.process_uploaded_file, outcome.record, encoded)
     payload = UploadResponse(
         status="processing",
         duplicate=False,
