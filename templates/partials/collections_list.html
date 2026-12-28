@@ -1,0 +1,19 @@
+{% if collections %}
+<ul class="divide-y divide-slate-100">
+    {% for col in collections %}
+    <li class="py-2.5 flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-800">{{ col.name }}</p>
+            <p class="text-xs text-slate-400">
+                {{ col.metadata.get("embedding_model", "default") }}
+            </p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+            {{ col.chunk_count }} chunks
+        </span>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="text-xs text-slate-400">No collections indexed yet. Upload a document to create one.</p>
+{% endif %}

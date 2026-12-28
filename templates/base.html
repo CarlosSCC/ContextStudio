@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ContextStudio — Self-Hosted RAG Vault &amp; MCP Server</title>
+    <!-- Tailwind CSS & HTMX via CDN (Zero build pipeline) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <a href="/" class="flex items-center space-x-2">
+                    <span class="h-8 w-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                        CS
+                    </span>
+                    <span class="text-lg font-bold tracking-tight text-slate-900">ContextStudio</span>
+                </a>
+                <span class="hidden sm:inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                    RAG Vault &amp; MCP
+                </span>
+            </div>
+
+            <div class="flex items-center space-x-4 text-xs">
+                <a href="/docs" target="_blank" class="text-slate-500 hover:text-indigo-600 font-medium">
+                    API Docs
+                </a>
+                {% if user %}
+                <span class="text-slate-400">|</span>
+                <span class="text-slate-700 font-medium">
+                    {{ user.username }}
+                    <span class="text-slate-400">({{ user.tenant_id }} · {{ user.role }})</span>
+                </span>
+                <form method="post" action="/logout" class="inline">
+                    <button type="submit" class="text-red-600 hover:text-red-800 font-medium">
+                        Logout
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-400">
+        ContextStudio · Hexagonal RAG &amp; Scoped MCP Server
+    </footer>
+</body>
+</html>

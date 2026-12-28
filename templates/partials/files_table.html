@@ -1,0 +1,43 @@
+{% if items %}
+<div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+                <th class="px-3 py-2.5">File</th>
+                <th class="px-3 py-2.5">Collection</th>
+                <th class="px-3 py-2.5">Status</th>
+                <th class="px-3 py-2.5">Chunks</th>
+                <th class="px-3 py-2.5 text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+            {% for file in items %}
+                {% include "partials/file_row.html" %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="mt-3 flex items-center justify-between text-xs text-slate-500">
+    <span>Showing {{ items|length }} of {{ total }} files</span>
+    <div class="space-x-2">
+        {% if offset > 0 %}
+        <button
+            hx-get="/partials/files?offset={{ [0, offset - limit]|max }}&limit={{ limit }}"
+            hx-target="#files-table-container"
+            class="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-50">
+            Previous
+        </button>
+        {% endif %}
+        {% if offset + limit < total %}
+        <button
+            hx-get="/partials/files?offset={{ offset + limit }}&limit={{ limit }}"
+            hx-target="#files-table-container"
+            class="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-50">
+            Next
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<p class="text-sm text-slate-400 py-6 text-center">No files uploaded yet. Drop a PDF, TXT, or MD above to get started.</p>
+{% endif %}

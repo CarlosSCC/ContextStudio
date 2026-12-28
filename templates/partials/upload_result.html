@@ -1,0 +1,13 @@
+{% if error %}
+<div class="rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">
+    <strong>Upload failed:</strong> {{ error }}
+</div>
+{% elif duplicate %}
+<div class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
+    <strong>Duplicate skipped:</strong> <code>{{ file.filename }}</code> is already {{ file.status }} in <strong>{{ file.collection_name }}</strong>.
+</div>
+{% else %}
+<div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
+    <strong>Uploaded:</strong> <code>{{ file.filename }}</code> queued for indexing in <strong>{{ file.collection_name }}</strong>.
+</div>
+{% endif %}
