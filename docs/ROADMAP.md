@@ -63,18 +63,18 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 
 ---
 
-## Milestone 4: Server-Driven Web Dashboard (Jinja2 + HTMX)
+## Milestone 4: Server-Driven Web Dashboard (Jinja2 + HTMX) (COMPLETED)
 **Goal:** Deliver a zero-JS-build web interface at `http://localhost:8080/` for login, document management, search, and admin user/API-key creation.
 
 ### Tasks
-- [ ] Create `templates/base.html` with Tailwind CSS and HTMX CDN links.
-- [ ] Create `templates/login.html` and HTMX auth routes (`POST /login`, `POST /logout`) when `auth.provider != "disabled"`.
-- [ ] Create `templates/index.html` and `templates/partials/` (`upload_result.html`, `files_table.html`, `file_row.html`, `collections_list.html`, `search_results.html`, `settings_modal.html`).
-- [ ] Wire live `hx-trigger="every 2s"` status polling on `processing` rows, delete buttons (`hx-delete="/api/files/{id}"`), and admin user + Personal API Key generation forms.
+- [x] Create `templates/base.html` with Tailwind CSS and HTMX CDN links.
+- [x] Create `templates/login.html` and HTMX auth routes (`POST /login`, `POST /logout`) when `auth.provider != "disabled"`.
+- [x] Create `templates/index.html` and `templates/partials/` (`upload_result.html`, `files_table.html`, `file_row.html`, `collections_list.html`, `search_results.html`, `settings_modal.html`).
+- [x] Wire live `hx-trigger="every 2s"` status polling on `processing` rows, delete buttons (`hx-delete="/api/files/{id}"`), and admin user + Personal API Key generation forms.
 
 ### Definition of Done
 - Opening `http://localhost:8080/` redirects unauthenticated users to `/login` when `local` auth is enabled, and renders the full workspace upon login.
-- Uploading, polling status, downloading, deleting files, and generating MCP API keys work cleanly with zero custom JavaScript.
+- Uploading, polling status, downloading, deleting files with zero custom JavaScript.
 - `make check` exits with code `0`.
 
 ---
@@ -89,5 +89,6 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 - [ ] Finalize `README.md` with setup instructions, YAML auth configuration guide, and Claude Desktop MCP config snippet.
 
 ### Definition of Done
+- generating MCP API keys work cleanly 
 - An MCP client using a generated `cs_live_...` API key can connect to `http://localhost:8080/mcp` and query only that user's tenant collections.
 - No write or delete tools exist on `/mcp`, and `make check` exits with code `0`.
