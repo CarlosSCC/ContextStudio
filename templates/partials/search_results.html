@@ -1,0 +1,26 @@
+{% if error %}
+<div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{{ error }}</div>
+{% elif matches %}
+<div class="space-y-3">
+    <p class="text-xs font-medium text-slate-500">
+        Top {{ matches | length }} semantic match{% if matches | length != 1 %}es{% endif %}{% if query %} for &ldquo;{{ query }}&rdquo;{% endif %}:
+    </p>
+    {% for match in matches %}
+    <article class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+        <div class="mb-1.5 flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-800">{{ match.source_filename }}</span>
+                <span class="inline-flex items-center rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">Score: {{ "%.2f" | format(match.score) }}</span>
+            </div>
+            {% set minio_key = match.metadata.get("minio_key", "") %}
+            {% if match.file_id and not minio_key.startswith("inline://") %}
+            <a href="/api/files/{{ match.file_id }}/download" download class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Download Source</a>
+            {% endif %}
+        </div>
+        <p class="whitespace-pre-line text-xs leading-relaxed text-slate-700">{{ match.text }}</p>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-xs text-slate-400">No matching excerpts found in this collection.</p>
+{% endif %}

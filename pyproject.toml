@@ -75,6 +75,7 @@ name = "Hexagonal Dependency Direction (Core & Domain Isolation)"
 type = "layers"
 layers = [
     "contextstudio.api | contextstudio.web | contextstudio.mcp",
+    "contextstudio.dependencies",
     "contextstudio.core",
     "contextstudio.ports",
     "contextstudio.domain",

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}ContextStudio — Workspace{% endblock %}
+
+{% block content %}
+<input type="checkbox" id="settings-toggle" class="peer sr-only" {% if modal_open %}checked{% endif %} />
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <aside class="space-y-6 lg:col-span-4">
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Collections</h2>
+                <button type="button"
+                        hx-get="/web/collections"
+                        hx-target="#collections-container"
+                        hx-swap="innerHTML"
+                        class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Refresh</button>
+            </div>
+            <div id="collections-container"
+                 hx-get="/web/collections"
+                 hx-trigger="fileUploaded from:body, fileDeleted from:body"
+                 hx-swap="innerHTML">
+                {% include "partials/collections_list.html" %}
+            </div>
+        </section>
+    </aside>
+
+    <div class="space-y-6 lg:col-span-8">
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="mb-1 text-base font-semibold text-slate-900">Ingest Document into Vault</h2>
+            <p class="mb-4 text-xs text-slate-500">Supports .pdf, .txt, and .md. Duplicate SHA-256 hashes are skipped automatically.</p>
+            <form hx-post="/web/upload"
+                  hx-encoding="multipart/form-data"
+                  hx-target="#upload-result"
+                  hx-swap="innerHTML"
+                  class="grid grid-cols-1 items-end gap-3 sm:grid-cols-12">
+                <div class="sm:col-span-6">
+                    <label for="upload-file" class="mb-1 block text-xs font-medium text-slate-700">Document File</label>
+                    <input id="upload-file" type="file" name="file" accept=".pdf,.txt,.md" required
+                           class="block w-full rounded-lg border border-slate-300 p-1 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" />
+                </div>
+                <div class="sm:col-span-4">
+                    <label for="upload-collection" class="mb-1 block text-xs font-medium text-slate-700">Collection</label>
+                    <input id="upload-collection" type="text" name="collection_name" value="general" required
+                           class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                    <button type="submit" class="w-full rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        Upload
+                    </button>
+                </div>
+            </form>
+            <div id="upload-result" class="mt-3">
+                {% if upload_result %}
+                    {% with error=upload_result.error, duplicate=upload_result.duplicate, file=upload_result.file, message=upload_result.message %}
+                        {% include "partials/upload_result.html" %}
+                    {% endwith %}
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="mb-3 text-base font-semibold text-slate-900">Semantic Knowledge Search</h2>
+            <form hx-post="/web/search"
+                  hx-target="#search-results-container"
+                  hx-swap="innerHTML"
+                  class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div class="sm:col-span-7">
+                    <label for="search-query" class="sr-only">Query</label>
+                    <input id="search-query" type="text" name="query" placeholder="Ask a question across your indexed documents..." required
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-3">
+                    <label for="search-collection" class="sr-only">Collection</label>
+                    <input id="search-collection" type="text" name="collection_name" value="general" placeholder="Collection"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <input type="hidden" name="n_results" value="5" />
+                <div class="sm:col-span-2">
+                    <button type="submit" class="w-full rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">
+                        Search
+                    </button>
+                </div>
+            </form>
+            <div id="search-results-container" class="mt-4">
+                {% if search_result %}
+                    {% with matches=search_result.matches, error=search_result.error, query=search_result.query %}
+                        {% include "partials/search_results.html" %}
+                    {% endwith %}
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Document Vault</h2>
+                    <p class="text-xs text-slate-500">Original files stored in object storage with vector indexing status</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <form id="files-filter" class="inline">
+                        {% set collection_names = collections | map(attribute='name') | list %}
+                        <label for="files-collection-filter" class="sr-only">Filter by collection</label>
+                        <select id="files-collection-filter" name="collection_name"
+                                hx-get="/web/files"
+                                hx-target="#files-table-container"
+                                hx-swap="innerHTML"
+                                hx-trigger="change"
+                                hx-include="#files-filter"
+                                class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none">
+                            <option value="">All collections</option>
+                            {% for col in collections %}
+                            <option value="{{ col.name }}" {% if col.name == collection_name %}selected{% endif %}>{{ col.name }}</option>
+                            {% endfor %}
+                            {% if collection_name and collection_name not in collection_names %}
+                            <option value="{{ collection_name }}" selected>{{ collection_name }}</option>
+                            {% endif %}
+                        </select>
+                    </form>
+                    <button type="button"
+                            hx-get="/web/files"
+                            hx-target="#files-table-container"
+                            hx-include="#files-filter"
+                            hx-swap="innerHTML"
+                            class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Refresh</button>
+                </div>
+            </div>
+            <div id="files-table-container"
+                 hx-get="/web/files"
+                 hx-trigger="fileUploaded from:body, fileDeleted from:body"
+                 hx-include="#files-filter"
+                 hx-swap="innerHTML">
+                {% include "partials/files_table.html" %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 peer-checked:flex">
+    <label for="settings-toggle" class="absolute inset-0 bg-slate-900/50" aria-label="Close settings"></label>
+    <div class="relative z-10 max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div id="settings-modal-content">
+            {% include "partials/settings_modal.html" %}
+        </div>
+    </div>
+</div>
+{% endblock %}

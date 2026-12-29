@@ -44,6 +44,30 @@ async def test_cross_tenant_isolation_on_search_download_and_delete(
         await retrieval_service.delete_file(user=tenant_b_user, file_id=outcome.record.file_id)
 
 
+async def test_get_file_is_tenant_scoped(
+    ingestion_service: IngestionService,
+    retrieval_service: RetrievalService,
+    tenant_a_user: AuthenticatedUser,
+    tenant_b_user: AuthenticatedUser,
+) -> None:
+    content = b"Tenant-scoped lookup content."
+    outcome = await ingestion_service.prepare_file_upload(
+        user=tenant_a_user,
+        raw_filename="lookup.txt",
+        content_type="text/plain",
+        file_bytes=content,
+        collection_name="general",
+    )
+
+    fetched = await retrieval_service.get_file(user=tenant_a_user, file_id=outcome.record.file_id)
+    assert fetched.file_id == outcome.record.file_id
+
+    with pytest.raises(ResourceNotFoundError):
+        await retrieval_service.get_file(user=tenant_b_user, file_id=outcome.record.file_id)
+    with pytest.raises(ResourceNotFoundError):
+        await retrieval_service.get_file(user=tenant_a_user, file_id="missing-file-id")
+
+
 async def test_cascade_delete_removes_vectors_minio_object_and_metadata(
     ingestion_service: IngestionService,
     retrieval_service: RetrievalService,

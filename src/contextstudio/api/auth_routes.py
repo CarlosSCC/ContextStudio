@@ -3,7 +3,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
-from contextstudio.api.routes import get_current_user, require_admin
 from contextstudio.api.schemas import (
     ApiKeyCreatedResponse,
     ApiKeyItemResponse,
@@ -13,16 +12,16 @@ from contextstudio.api.schemas import (
     UserProfileResponse,
 )
 from contextstudio.config import Settings
+from contextstudio.dependencies import (
+    get_auth_port,
+    get_current_user,
+    require_admin,
+)
 from contextstudio.domain.exceptions import ResourceNotFoundError
 from contextstudio.domain.models import AuthenticatedUser
 from contextstudio.ports.interfaces import AuthPort
 
 auth_router = APIRouter(prefix="/api", tags=["auth"])
-
-
-def get_auth_port(request: Request) -> AuthPort:
-    port: AuthPort = request.app.state.auth_port
-    return port
 
 
 @auth_router.post("/auth/login", response_model=UserProfileResponse)
