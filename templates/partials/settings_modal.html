@@ -1,0 +1,49 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/50"
+       hx-get="/web/settings/close" hx-target="#settings-modal" hx-swap="innerHTML"></div>
+  <div class="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl bg-white p-6 shadow-xl space-y-6">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold">Settings</h2>
+      <button hx-get="/web/settings/close" hx-target="#settings-modal" hx-swap="innerHTML"
+              class="rounded px-3 py-1 text-sm hover:bg-slate-100">Close</button>
+    </div>
+
+    {% if auth_provider != "disabled" %}
+    {% if user.role == "admin" %}
+    <section>
+      <h3 class="font-medium mb-2">Create user</h3>
+      <form hx-post="/web/settings/users" hx-target="#user-list" hx-swap="outerHTML"
+            class="flex flex-wrap items-end gap-2">
+        <input name="username" placeholder="username" required aria-label="Username"
+               class="rounded border border-slate-300 px-3 py-1.5 text-sm">
+        <input type="password" name="password" placeholder="password (min 8 chars)" required aria-label="Password"
+               class="rounded border border-slate-300 px-3 py-1.5 text-sm">
+        <select name="role" aria-label="Role" class="rounded border border-slate-300 px-3 py-1.5 text-sm">
+          <option value="member">member</option>
+          <option value="admin">admin</option>
+        </select>
+        <button type="submit"
+                class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">Create</button>
+      </form>
+      {% include "partials/user_list.html" %}
+    </section>
+    {% endif %}
+
+    <section>
+      <h3 class="font-medium mb-2">Personal API keys (MCP agents)</h3>
+      <form hx-post="/web/settings/api-keys" hx-target="#api-keys-panel" hx-swap="outerHTML"
+            class="flex flex-wrap gap-2">
+        <input name="name" placeholder="Key name (e.g. Claude Desktop MCP)" aria-label="Key name"
+               class="grow rounded border border-slate-300 px-3 py-1.5 text-sm">
+        <button type="submit"
+                class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">Generate key</button>
+      </form>
+      {% include "partials/api_keys_panel.html" %}
+    </section>
+    {% else %}
+    <p class="text-sm text-slate-500">
+      User and API key management requires <code>auth.provider: local</code> in config.yaml.
+    </p>
+    {% endif %}
+  </div>
+</div>

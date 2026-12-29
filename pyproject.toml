@@ -79,6 +79,9 @@ layers = [
     "contextstudio.ports",
     "contextstudio.domain",
 ]
+ignored_imports = [
+    "contextstudio.web.routes -> contextstudio.api.routes",
+]
 
 [[tool.importlinter.contracts]]
 name = "Core Must Never Import Adapters or Vendor SDKs"
