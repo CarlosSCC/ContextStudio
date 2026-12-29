@@ -1,0 +1,27 @@
+<tr id="file-{{ file.file_id }}"
+    {% if file.status == "processing" %}hx-get="/web/files/{{ file.file_id }}/row" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}
+    class="border-t border-slate-100">
+  <td class="px-4 py-2 font-medium">{{ file.filename }}</td>
+  <td class="px-2 py-2">{{ file.collection_name }}</td>
+  <td class="px-2 py-2 whitespace-nowrap">{{ "%.1f"|format(file.file_size_bytes / 1024) }} KB</td>
+  <td class="px-2 py-2 whitespace-nowrap">{{ file.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+  <td class="px-2 py-2">
+    {% if file.status == "processing" %}
+    <span class="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 animate-pulse">processing</span>
+    {% elif file.status == "indexed" %}
+    <span class="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800">indexed &middot; {{ file.chunk_count }} chunks</span>
+    {% else %}
+    <span class="inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700"
+          title="{{ file.error_message or 'Ingestion failed' }}">failed</span>
+    {% endif %}
+  </td>
+  <td class="px-4 py-2 text-right whitespace-nowrap">
+    {% if not file.minio_key.startswith("inline://") %}
+    <a href="/api/files/{{ file.file_id }}/download" download
+       class="text-blue-700 hover:underline">Download</a>
+    {% endif %}
+    <button hx-delete="/web/files/{{ file.file_id }}" hx-target="closest tr" hx-swap="outerHTML"
+            hx-confirm="Delete {{ file.filename }}?"
+            class="ml-3 text-red-600 hover:underline">Delete</button>
+  </td>
+</tr>

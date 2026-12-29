@@ -67,10 +67,10 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 **Goal:** Deliver a zero-JS-build web interface at `http://localhost:8080/` for login, document management, search, and admin user/API-key creation.
 
 ### Tasks
-- [ ] Create `templates/base.html` with Tailwind CSS and HTMX CDN links.
-- [ ] Create `templates/login.html` and HTMX auth routes (`POST /login`, `POST /logout`) when `auth.provider != "disabled"`.
-- [ ] Create `templates/index.html` and `templates/partials/` (`upload_result.html`, `files_table.html`, `file_row.html`, `collections_list.html`, `search_results.html`, `settings_modal.html`).
-- [ ] Wire live `hx-trigger="every 2s"` status polling on `processing` rows, delete buttons (`hx-delete="/api/files/{id}"`), and admin user + Personal API Key generation forms.
+- [x] Create `templates/base.html` with Tailwind CSS and HTMX CDN links.
+- [x] Create `templates/login.html` and HTMX auth routes (`POST /login`, `POST /logout`) when `auth.provider != "disabled"`.
+- [x] Create `templates/index.html` and `templates/partials/` (`upload_result.html`, `files_table.html`, `file_row.html`, `collections_list.html`, `search_results.html`, `settings_modal.html`).
+- [x] Wire live `hx-trigger="every 2s"` status polling on `processing` rows, delete buttons (`hx-delete="/web/files/{id}"`, returning `200` + OOB refreshes since HTMX 2.x does not swap `204` responses), and admin user + Personal API Key generation forms.
 
 ### Definition of Done
 - Opening `http://localhost:8080/` redirects unauthenticated users to `/login` when `local` auth is enabled, and renders the full workspace upon login.

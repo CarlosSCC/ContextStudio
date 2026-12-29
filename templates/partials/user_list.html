@@ -1,0 +1,19 @@
+<div id="user-list" class="mt-3 space-y-2">
+  {% if banner %}
+  <div class="rounded border px-3 py-2 text-sm {% if banner_kind|default('info') == 'error' %}border-red-200 bg-red-50 text-red-700{% else %}border-blue-200 bg-blue-50 text-blue-800{% endif %}">
+    {{ banner }}
+  </div>
+  {% endif %}
+  {% if users %}
+  <ul class="divide-y divide-slate-100 rounded border border-slate-200">
+    {% for u in users %}
+    <li class="flex items-center justify-between px-3 py-2 text-sm">
+      <span class="font-medium">{{ u.username }}</span>
+      <span class="text-xs text-slate-500">{{ u.role }} &middot; {{ u.created_at.strftime("%Y-%m-%d") }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm text-slate-500">No users.</p>
+  {% endif %}
+</div>

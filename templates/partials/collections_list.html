@@ -1,0 +1,18 @@
+<div id="collections-panel" {% if oob|default(false) %}hx-swap-oob="true"{% endif %}
+     class="bg-white rounded-xl shadow p-4">
+  <h2 class="font-semibold mb-3">Collections</h2>
+  {% if collections %}
+  <ul class="space-y-2">
+    {% for c in collections %}
+    <li class="flex items-center justify-between rounded border border-slate-200 px-3 py-2">
+      <button hx-get="/web/files?collection_name={{ c.name|urlencode }}"
+              hx-target="#files-panel" hx-swap="outerHTML"
+              class="font-medium text-blue-700 hover:underline">{{ c.name }}</button>
+      <span class="text-xs text-slate-500">{{ c.chunk_count }} chunks</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm text-slate-500">No collections yet.</p>
+  {% endif %}
+</div>

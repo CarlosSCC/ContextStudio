@@ -1,0 +1,19 @@
+<form id="login-form" hx-post="/login" hx-target="this" hx-swap="outerHTML"
+      class="bg-white rounded-xl shadow p-8 space-y-4">
+  <h1 class="text-xl font-semibold">Sign in</h1>
+  {% if error %}
+  <div class="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</div>
+  {% endif %}
+  <label class="block text-sm font-medium">Username
+    <input name="username" required autocomplete="username"
+           class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+  </label>
+  <label class="block text-sm font-medium">Password
+    <input type="password" name="password" required autocomplete="current-password"
+           class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+  </label>
+  <button type="submit" hx-disabled-elt="this"
+          class="w-full rounded bg-slate-900 px-4 py-2 text-white hover:bg-slate-700 disabled:opacity-50">
+    Sign in
+  </button>
+</form>

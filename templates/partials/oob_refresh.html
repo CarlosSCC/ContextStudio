@@ -1,0 +1,6 @@
+{% if refresh_files|default(false) %}
+{% with oob=true %}{% include "partials/files_table.html" %}{% endwith %}
+{% endif %}
+{% if refresh_collections|default(false) %}
+{% with oob=true %}{% include "partials/collections_list.html" %}{% endwith %}
+{% endif %}
