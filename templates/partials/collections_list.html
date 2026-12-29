@@ -1,0 +1,21 @@
+<div class="space-y-2">
+  <button hx-get="/web/files?collection=&offset=0" hx-target="#files-table" hx-swap="outerHTML"
+          class="w-full rounded-md border px-3 py-2 text-left text-sm font-medium
+          {% if not active_collection %}border-neutral-900 bg-neutral-900 text-white{% else %}border-neutral-300 hover:bg-neutral-100{% endif %}">
+    <span class="flex items-center justify-between">
+      <span>All files</span>
+    </span>
+  </button>
+  {% for c in collections %}
+  <button hx-get="/web/files?collection={{ c.name }}&offset=0" hx-target="#files-table" hx-swap="outerHTML"
+          class="w-full rounded-md border px-3 py-2 text-left text-sm font-medium
+          {% if active_collection == c.name %}border-neutral-900 bg-neutral-900 text-white{% else %}border-neutral-300 hover:bg-neutral-100{% endif %}">
+    <span class="flex items-center justify-between">
+      <span>{{ c.name }}</span>
+      <span class="text-xs font-normal opacity-75">{{ c.chunk_count }} chunk{{ 's' if c.chunk_count != 1 }}</span>
+    </span>
+  </button>
+  {% else %}
+  <p class="text-sm text-neutral-500">No collections yet &mdash; upload a document to create one.</p>
+  {% endfor %}
+</div>

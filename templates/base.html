@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ContextStudio{% endblock %}</title>
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true},{"code":"...","swap":false}]}'>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+          integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+          crossorigin="anonymous"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+</head>
+<body class="min-h-screen bg-neutral-50 text-neutral-900">
+  <nav class="border-b border-neutral-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <a href="/" class="text-lg font-semibold tracking-tight">ContextStudio</a>
+      {% if user %}
+      <div class="flex items-center gap-4">
+        <button hx-get="/web/settings" hx-target="#settings-modal" hx-swap="outerHTML"
+                class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100">
+          Settings
+        </button>
+        <span class="text-sm text-neutral-600">
+          {{ user.username }}
+          <span class="ml-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium">{{ user.role }}</span>
+        </span>
+        <button hx-post="/logout" hx-swap="none"
+                class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50">
+          Log out
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4">
+  <div class="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-semibold">Settings</h2>
+      <button hx-get="/web/settings/close" hx-target="#settings-modal" hx-swap="outerHTML"
+              class="rounded-md px-2 py-1 text-xl leading-none text-neutral-500 hover:bg-neutral-100">&times;</button>
+    </div>
+
+    {% if error %}
+    <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ error }}</div>
+    {% endif %}
+    {% if notice %}
+    <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ notice }}</div>
+    {% endif %}
+    {% if raw_key %}
+    <div class="mb-4 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm">
+      <p class="mb-1 font-medium text-emerald-800">Copy this key now &mdash; it will not be shown again:</p>
+      <code class="block break-all rounded bg-white px-3 py-2 font-mono text-xs">{{ raw_key }}</code>
+    </div>
+    {% endif %}
+
+    {% if user.role == "admin" %}
+    <section class="mb-6">
+      <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">Users</h3>
+      {% if auth_provider == "disabled" %}
+      <p class="text-sm text-neutral-500">User management requires <code>auth.provider='local'</code>.</p>
+      {% else %}
+      <table class="mb-4 w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
+            <th class="px-3 py-2 font-medium">Username</th>
+            <th class="px-3 py-2 font-medium">Role</th>
+            <th class="px-3 py-2 font-medium">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr class="border-b border-neutral-100 last:border-0">
+            <td class="px-3 py-2">{{ u.username }}</td>
+            <td class="px-3 py-2">{{ u.role }}</td>
+            <td class="px-3 py-2 text-neutral-600">{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form hx-post="/web/settings/users" hx-target="#settings-modal" hx-swap="outerHTML"
+            class="flex flex-wrap items-end gap-2">
+        <div>
+          <label for="new-username" class="mb-1 block text-xs font-medium">Username</label>
+          <input id="new-username" name="username" type="text" required minlength="2" maxlength="64"
+                 pattern="[a-zA-Z0-9._-]+"
+                 class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm">
+        </div>
+        <div>
+          <label for="new-password" class="mb-1 block text-xs font-medium">Password</label>
+          <input id="new-password" name="password" type="password" required minlength="8" maxlength="256"
+                 class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm">
+        </div>
+        <div>
+          <label for="new-role" class="mb-1 block text-xs font-medium">Role</label>
+          <select id="new-role" name="role" class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm">
+            <option value="member">member</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+        <button type="submit"
+                class="rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-neutral-700">
+          Create user
+        </button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section>
+      <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">Personal API keys</h3>
+      {% if auth_provider == "disabled" %}
+      <p class="text-sm text-neutral-500">API key generation requires <code>auth.provider='local'</code>.</p>
+      {% else %}
+      <table class="mb-4 w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
+            <th class="px-3 py-2 font-medium">Name</th>
+            <th class="px-3 py-2 font-medium">Key</th>
+            <th class="px-3 py-2 font-medium">Created</th>
+            <th class="px-3 py-2 font-medium">Last used</th>
+            <th class="px-3 py-2"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for k in api_keys %}
+          <tr class="border-b border-neutral-100 last:border-0">
+            <td class="px-3 py-2">{{ k.name }}</td>
+            <td class="px-3 py-2"><code class="font-mono text-xs">{{ k.key_prefix }}&hellip;</code></td>
+            <td class="px-3 py-2 text-neutral-600">{{ k.created_at.strftime("%Y-%m-%d") }}</td>
+            <td class="px-3 py-2 text-neutral-600">
+              {{ k.last_used_at.strftime("%Y-%m-%d %H:%M") if k.last_used_at else "Never" }}
+            </td>
+            <td class="px-3 py-2 text-right">
+              <button hx-delete="/web/settings/api-keys/{{ k.key_id }}" hx-target="closest tr" hx-swap="outerHTML"
+                      hx-confirm="Revoke this API key?"
+                      class="rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50">Revoke</button>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="px-3 py-4 text-center text-neutral-500">No API keys yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form hx-post="/web/settings/api-keys" hx-target="#settings-modal" hx-swap="outerHTML"
+            class="flex items-end gap-2">
+        <div class="grow">
+          <label for="new-key-name" class="mb-1 block text-xs font-medium">Key name</label>
+          <input id="new-key-name" name="name" type="text" maxlength="100" placeholder="e.g. Claude Desktop MCP"
+                 class="w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm">
+        </div>
+        <button type="submit"
+                class="rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-neutral-700">
+          Generate key
+        </button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
