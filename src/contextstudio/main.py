@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx
 from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from contextstudio.adapters.auth_disabled import DisabledAuthAdapter
 from contextstudio.adapters.auth_local import LocalSqliteAuthAdapter
@@ -36,6 +36,7 @@ from contextstudio.ports.interfaces import (
     TextExtractorPort,
     VectorStorePort,
 )
+from contextstudio.web.routes import web_router
 
 
 def _status_for_error(exc: ContextStudioError) -> int:
@@ -118,7 +119,13 @@ def create_app(
     app.state.retrieval_service = retrieval_service
 
     @app.exception_handler(ContextStudioError)
-    async def domain_exception_handler(request: Request, exc: ContextStudioError) -> JSONResponse:
+    async def domain_exception_handler(request: Request, exc: ContextStudioError) -> Response:
+        if not request.url.path.startswith(("/api", "/mcp")) and isinstance(
+            exc, AuthenticationError
+        ):
+            if request.headers.get("hx-request") == "true":
+                return Response(status_code=401, headers={"HX-Redirect": "/login"})
+            return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
         return JSONResponse(
             status_code=_status_for_error(exc),
             content={"detail": exc.message, "code": exc.code},
@@ -126,6 +133,7 @@ def create_app(
 
     app.include_router(api_router)
     app.include_router(auth_router)
+    app.include_router(web_router)
 
     @app.get("/health", tags=["system"])
     async def health_check() -> JSONResponse:
