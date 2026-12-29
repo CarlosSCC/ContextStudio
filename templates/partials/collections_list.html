@@ -1,0 +1,17 @@
+{% if collections %}
+<ul class="divide-y divide-slate-100">
+    {% for col in collections %}
+    <li class="flex items-center justify-between py-2.5">
+        <div>
+            <p class="text-sm font-medium text-slate-800">{{ col.name }}</p>
+            <p class="text-xs text-slate-400">
+                {% if col.metadata.get("embedding_dimensions") %}{{ col.metadata.get("embedding_dimensions") }} dimensions{% else %}Vector collection{% endif %}
+            </p>
+        </div>
+        <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">{{ col.chunk_count }} chunks</span>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="text-xs text-slate-400">No collections indexed yet. Upload a document to create one.</p>
+{% endif %}

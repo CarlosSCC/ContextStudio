@@ -1,0 +1,40 @@
+<tr id="file-row-{{ file.file_id }}"
+    {% if file.status == "processing" %}
+    hx-get="/web/files/{{ file.file_id }}/row"
+    hx-trigger="every 2s"
+    hx-swap="outerHTML"
+    {% endif %}
+    class="transition hover:bg-slate-50">
+    <td class="px-3 py-2.5">
+        <div class="font-medium text-slate-900">{{ file.filename }}</div>
+        <div class="text-xs text-slate-400">
+            {{ (file.file_size_bytes / 1024) | round(1) }} KB &middot; by {{ file.uploaded_by }} &middot; {{ file.created_at.strftime("%Y-%m-%d %H:%M") }} UTC
+        </div>
+        {% if file.error_message %}
+        <div class="mt-0.5 text-xs text-red-600">{{ file.error_message }}</div>
+        {% endif %}
+    </td>
+    <td class="px-3 py-2.5">
+        <span class="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ file.collection_name }}</span>
+    </td>
+    <td class="px-3 py-2.5">
+        {% if file.status == "indexed" %}
+        <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Indexed</span>
+        {% elif file.status == "processing" %}
+        <span class="inline-flex animate-pulse items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Processing...</span>
+        {% else %}
+        <span class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Failed</span>
+        {% endif %}
+    </td>
+    <td class="px-3 py-2.5 text-slate-600">{{ file.chunk_count }}</td>
+    <td class="space-x-2 px-3 py-2.5 text-right">
+        {% if not file.minio_key.startswith("inline://") %}
+        <a href="/api/files/{{ file.file_id }}/download" download class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Download</a>
+        {% endif %}
+        <button type="button"
+                hx-delete="/api/files/{{ file.file_id }}"
+                hx-swap="none"
+                hx-confirm="Delete '{{ file.filename }}' from storage and vector index?"
+                class="text-xs font-medium text-red-600 hover:text-red-800">Delete</button>
+    </td>
+</tr>
