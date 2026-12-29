@@ -74,6 +74,27 @@ async def test_cascade_delete_removes_vectors_minio_object_and_metadata(
     assert len(fake_vectors.collections[(tenant_a_user.tenant_id, "docs")]["items"]) == 0
 
 
+async def test_get_file_returns_own_record_and_rejects_cross_tenant(
+    ingestion_service: IngestionService,
+    retrieval_service: RetrievalService,
+    tenant_a_user: AuthenticatedUser,
+    tenant_b_user: AuthenticatedUser,
+) -> None:
+    outcome = await ingestion_service.prepare_file_upload(
+        user=tenant_a_user,
+        raw_filename="own.txt",
+        content_type="text/plain",
+        file_bytes=b"get_file tenant scoping probe",
+        collection_name="general",
+    )
+
+    record = await retrieval_service.get_file(user=tenant_a_user, file_id=outcome.record.file_id)
+    assert record.file_id == outcome.record.file_id
+
+    with pytest.raises(ResourceNotFoundError):
+        await retrieval_service.get_file(user=tenant_b_user, file_id=outcome.record.file_id)
+
+
 async def test_dimension_mismatch_raises_clear_domain_error(
     ingestion_service: IngestionService,
     tenant_a_user: AuthenticatedUser,

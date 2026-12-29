@@ -1,9 +1,13 @@
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 import pytest
+from fastapi import FastAPI
 
+from contextstudio.adapters.sqlite_repo import SqliteAsyncAdapter
+from contextstudio.config import AppConfig, AuthConfig, DatabaseConfig, LocalAuthConfig, Settings
 from contextstudio.core.ingestion import IngestionService
 from contextstudio.core.retrieval import RetrievalService
 from contextstudio.domain.exceptions import (
@@ -19,6 +23,7 @@ from contextstudio.domain.models import (
     SearchResult,
     TextChunk,
 )
+from contextstudio.main import create_app
 
 
 class FakeBlobStorage:
@@ -337,3 +342,35 @@ def retrieval_service(
         vector_store=fake_vectors,
         embedder=fake_embedder,
     )
+
+
+def build_web_test_app(
+    tmp_path: Path,
+    provider: Literal["disabled", "local"] = "local",
+    max_upload_mb: int = 50,
+) -> tuple[FastAPI, SqliteAsyncAdapter, FakeVectorStore]:
+    """App with real SQLite repo + auth adapter and fake infra, for web route tests."""
+    db_path = str(tmp_path / "web_test.db")
+    repo = SqliteAsyncAdapter(db_path)
+    vectors = FakeVectorStore()
+    settings = Settings(
+        app=AppConfig(max_upload_mb=max_upload_mb),
+        database=DatabaseConfig(sqlite_path=db_path),
+        auth=AuthConfig(
+            provider=provider,
+            local=LocalAuthConfig(
+                bootstrap_admin_username="admin",
+                bootstrap_admin_password="strong-admin-password",
+                default_tenant_id="acme",
+            ),
+        ),
+    )
+    app = create_app(
+        settings,
+        storage=FakeBlobStorage(),
+        metadata_repo=repo,
+        vector_store=vectors,
+        embedder=FakeEmbedder(),
+        extractor=FakeTextExtractor(),
+    )
+    return app, repo, vectors
