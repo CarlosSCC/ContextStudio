@@ -36,6 +36,9 @@ from contextstudio.ports.interfaces import (
     TextExtractorPort,
     VectorStorePort,
 )
+from contextstudio.web.deps import build_templates
+
+from contextstudio.web.routes import web_router
 
 
 def _status_for_error(exc: ContextStudioError) -> int:
@@ -116,6 +119,7 @@ def create_app(
     app.state.auth_port = active_auth
     app.state.ingestion_service = ingestion_service
     app.state.retrieval_service = retrieval_service
+    app.state.templates = build_templates(cfg)
 
     @app.exception_handler(ContextStudioError)
     async def domain_exception_handler(request: Request, exc: ContextStudioError) -> JSONResponse:

@@ -12,6 +12,7 @@ class AppConfig(BaseModel):
     max_upload_mb: int = 50
     session_secret_key: str = ""
     cookie_secure: bool = False
+    templates_dir: str = "templates"
 
 
 class DatabaseConfig(BaseModel):

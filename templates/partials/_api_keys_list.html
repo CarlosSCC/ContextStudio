@@ -1,0 +1,22 @@
+{% if api_keys %}
+<ul class="divide-y divide-slate-100 rounded-md border border-slate-100">
+  {% for k in api_keys %}
+    <li class="flex items-center justify-between px-3 py-2 text-sm">
+      <span>
+        <span class="font-medium text-slate-700">{{ k.name }}</span>
+        <code class="ml-2 text-xs text-slate-400">{{ k.key_prefix }}…</code>
+      </span>
+      <button
+        class="rounded-md border border-red-300 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+        hx-delete="/partials/api-keys/{{ k.key_id }}"
+        hx-target="#settings-keys-list"
+        hx-swap="innerHTML"
+        hx-confirm="Revoke API key '{{ k.name }}'?">
+        Revoke
+      </button>
+    </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-sm text-slate-400">No API keys yet.</p>
+{% endif %}

@@ -1,24 +1,33 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 
+from contextstudio.config import AppConfig, AuthConfig, Settings
 from contextstudio.core.ingestion import IngestionService
 from contextstudio.core.retrieval import RetrievalService
 from contextstudio.domain.exceptions import (
     AuthenticationError,
+    AuthorizationError,
     DimensionMismatchError,
+    DuplicateFileError,
     ResourceNotFoundError,
 )
 from contextstudio.domain.models import (
+    ApiKeyRecord,
     AuthenticatedUser,
     CollectionInfo,
     FileRecord,
     FileStatus,
     SearchResult,
     TextChunk,
+    UserRecord,
 )
+from contextstudio.main import create_app
 
 
 class FakeBlobStorage:
@@ -337,3 +346,153 @@ def retrieval_service(
         vector_store=fake_vectors,
         embedder=fake_embedder,
     )
+
+
+class FakeAuthPort:
+    """In-memory implementation of the full AuthPort surface for web/API tests."""
+
+    def __init__(self) -> None:
+        self._users_by_name: dict[str, tuple[UserRecord, str]] = {}
+        self._sessions: dict[str, AuthenticatedUser] = {}
+        self._api_keys: dict[str, ApiKeyRecord] = {}
+        self.bootstrapped: bool = False
+
+    @staticmethod
+    def _as_authed(rec: UserRecord) -> AuthenticatedUser:
+        return AuthenticatedUser(
+            user_id=rec.user_id, username=rec.username, tenant_id=rec.tenant_id, role=rec.role
+        )
+
+    def add_user(self, record: UserRecord, password: str) -> None:
+        self._users_by_name[record.username] = (record, password)
+
+    async def bootstrap(self) -> None:
+        self.bootstrapped = True
+
+    async def resolve_user(
+        self, bearer_token: str | None = None, session_cookie: str | None = None
+    ) -> AuthenticatedUser:
+        token = session_cookie or bearer_token
+        if token and token in self._sessions:
+            return self._sessions[token]
+        raise AuthenticationError("Invalid or missing credentials")
+
+    async def authenticate_password(self, username: str, password: str) -> AuthenticatedUser:
+        entry = self._users_by_name.get(username)
+        if entry is None or entry[1] != password:
+            raise AuthenticationError("Invalid username or password")
+        return self._as_authed(entry[0])
+
+    def create_session_token(self, user: AuthenticatedUser) -> str:
+        token = f"sess-{user.user_id}"
+        self._sessions[token] = user
+        return token
+
+    async def create_user(
+        self, actor: AuthenticatedUser, username: str, password: str, role: str = "member"
+    ) -> UserRecord:
+        if actor.role != "admin":
+            raise AuthorizationError("Administrator privileges required.")
+        if username in self._users_by_name:
+            raise DuplicateFileError(f"User '{username}' already exists.")
+        rec = UserRecord(
+            user_id=f"user-{uuid4().hex[:8]}",
+            username=username,
+            password_hash="argon2$fake",
+            tenant_id=actor.tenant_id,
+            role="admin" if role == "admin" else "member",
+            is_active=True,
+            created_at=datetime.now(UTC),
+        )
+        self.add_user(rec, password)
+        return rec
+
+    async def list_users(self, actor: AuthenticatedUser) -> list[UserRecord]:
+        return [rec for rec, _ in self._users_by_name.values() if rec.tenant_id == actor.tenant_id]
+
+    async def issue_api_key(self, actor: AuthenticatedUser, name: str) -> tuple[ApiKeyRecord, str]:
+        raw_key = f"cs_live_{uuid4().hex}"
+        rec = ApiKeyRecord(
+            key_id=f"key-{uuid4().hex[:8]}",
+            user_id=actor.user_id,
+            name=name,
+            key_prefix=raw_key[:12],
+            key_hash=f"sha256:{raw_key}",
+            created_at=datetime.now(UTC),
+            last_used_at=None,
+        )
+        self._api_keys[rec.key_id] = rec
+        return rec, raw_key
+
+    async def list_api_keys(self, actor: AuthenticatedUser) -> list[ApiKeyRecord]:
+        return [k for k in self._api_keys.values() if k.user_id == actor.user_id]
+
+    async def revoke_api_key(self, actor: AuthenticatedUser, key_id: str) -> bool:
+        rec = self._api_keys.get(key_id)
+        if rec is None or rec.user_id != actor.user_id:
+            return False
+        del self._api_keys[key_id]
+        return True
+
+
+@pytest.fixture
+def fake_auth_port(
+    tenant_a_user: AuthenticatedUser, tenant_b_user: AuthenticatedUser
+) -> FakeAuthPort:
+    port = FakeAuthPort()
+    port.add_user(
+        UserRecord(
+            user_id=tenant_a_user.user_id,
+            username=tenant_a_user.username,
+            password_hash="argon2$fake",
+            tenant_id=tenant_a_user.tenant_id,
+            role=tenant_a_user.role,
+            is_active=True,
+            created_at=datetime.now(UTC),
+        ),
+        "alice-pw",
+    )
+    port.add_user(
+        UserRecord(
+            user_id=tenant_b_user.user_id,
+            username=tenant_b_user.username,
+            password_hash="argon2$fake",
+            tenant_id=tenant_b_user.tenant_id,
+            role=tenant_b_user.role,
+            is_active=True,
+            created_at=datetime.now(UTC),
+        ),
+        "bob-pw",
+    )
+    return port
+
+
+@pytest.fixture
+def web_settings() -> Settings:
+    return Settings(
+        app=AppConfig(session_secret_key="test-secret", templates_dir="templates"),
+        auth=AuthConfig(provider="local"),
+    )
+
+
+@pytest.fixture
+def web_client(
+    web_settings: Settings,
+    fake_storage: FakeBlobStorage,
+    fake_repo: FakeMetadataRepo,
+    fake_vectors: FakeVectorStore,
+    fake_embedder: FakeEmbedder,
+    fake_extractor: FakeTextExtractor,
+    fake_auth_port: FakeAuthPort,
+) -> Iterator[TestClient]:
+    app = create_app(
+        web_settings,
+        storage=fake_storage,
+        metadata_repo=fake_repo,
+        vector_store=fake_vectors,
+        embedder=fake_embedder,
+        extractor=fake_extractor,
+        auth_port=fake_auth_port,
+    )
+    with TestClient(app) as client:
+        yield client
