@@ -1,0 +1,20 @@
+{% if error_message %}
+<div class="mb-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error_message }}</div>
+{% elif created_message %}
+<div class="mb-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">{{ created_message }}</div>
+{% endif %}
+{% if users %}
+<ul class="divide-y divide-slate-100 rounded-md border border-slate-100">
+  {% for u in users %}
+    <li class="flex items-center justify-between px-3 py-2 text-sm">
+      <span class="font-medium text-slate-700">{{ u.username }}</span>
+      <span class="flex items-center gap-2">
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{{ u.role }}</span>
+        {% if not u.is_active %}<span class="text-xs text-red-500">disabled</span>{% endif %}
+      </span>
+    </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-sm text-slate-400">No team members yet.</p>
+{% endif %}
