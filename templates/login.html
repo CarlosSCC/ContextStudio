@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-16 bg-white rounded-xl border border-slate-200 shadow-sm p-8">
+    <div class="text-center mb-6">
+        <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 mb-2">
+            Local Workspace Auth
+        </span>
+        <h1 class="text-xl font-bold text-slate-900">Sign in to ContextStudio</h1>
+        <p class="text-xs text-slate-500 mt-1">Manage your document vault, collections, and MCP keys</p>
+    </div>
+
+    {% if error %}
+    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="post" action="/login" class="space-y-4">
+        <div>
+            <label for="username" class="block text-xs font-medium text-slate-700 mb-1">Username</label>
+            <input
+                id="username"
+                name="username"
+                type="text"
+                required
+                autocomplete="username"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+            <label for="password" class="block text-xs font-medium text-slate-700 mb-1">Password</label>
+            <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <button
+            type="submit"
+            class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+            Sign In
+        </button>
+    </form>
+</div>
+{% endblock %}

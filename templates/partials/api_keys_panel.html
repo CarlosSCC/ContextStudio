@@ -1,0 +1,58 @@
+{% if auth_disabled %}
+<p class="text-xs text-slate-500">
+    Auth is currently set to <code class="bg-slate-100 px-1 rounded">disabled</code>. MCP clients can connect without a Bearer token.
+</p>
+{% else %}
+    {% if error %}
+    <div class="mb-3 rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    {% if created_raw_key %}
+    <div class="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900">
+        <p class="font-semibold mb-1">API Key Created — Copy Now (Shown Once):</p>
+        <code class="block bg-white border border-emerald-300 rounded px-2 py-1 font-mono text-xs break-all select-all">
+            {{ created_raw_key }}
+        </code>
+    </div>
+    {% endif %}
+
+    <form hx-post="/partials/api-keys" hx-target="#api-keys-container" hx-swap="innerHTML" class="flex gap-2 mb-3">
+        <input
+            type="text"
+            name="name"
+            placeholder="Key label (e.g. Claude MCP)"
+            required
+            class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+        <button
+            type="submit"
+            class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition">
+            Generate
+        </button>
+    </form>
+
+    {% if api_keys %}
+    <ul class="divide-y divide-slate-100">
+        {% for key in api_keys %}
+        <li class="py-2 flex items-center justify-between text-xs">
+            <div>
+                <p class="font-medium text-slate-800">{{ key.name }}</p>
+                <p class="text-slate-400 font-mono">{{ key.key_prefix }}...</p>
+            </div>
+            <button
+                hx-delete="/partials/api-keys/{{ key.key_id }}"
+                hx-target="#api-keys-container"
+                hx-swap="innerHTML"
+                hx-confirm="Revoke API key '{{ key.name }}'?"
+                class="text-red-600 hover:text-red-800 font-medium">
+                Revoke
+            </button>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-xs text-slate-400">No personal API keys created yet.</p>
+    {% endif %}
+{% endif %}
+

@@ -3,7 +3,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
-from contextstudio.api.routes import get_current_user, require_admin
 from contextstudio.api.schemas import (
     ApiKeyCreatedResponse,
     ApiKeyItemResponse,
@@ -13,6 +12,7 @@ from contextstudio.api.schemas import (
     UserProfileResponse,
 )
 from contextstudio.config import Settings
+from contextstudio.deps import get_current_user, require_admin
 from contextstudio.domain.exceptions import ResourceNotFoundError
 from contextstudio.domain.models import AuthenticatedUser
 from contextstudio.ports.interfaces import AuthPort
