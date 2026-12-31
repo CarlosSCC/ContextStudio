@@ -28,6 +28,7 @@ from contextstudio.domain.exceptions import (
     ResourceNotFoundError,
     UnsupportedMediaTypeError,
 )
+from contextstudio.mcp.server import create_mcp_server
 from contextstudio.ports.interfaces import (
     AuthPort,
     BlobStoragePort,
@@ -103,6 +104,10 @@ def create_app(
         vector_store=active_vectors,
         embedder=active_embedder,
     )
+    mcp_server, mcp_asgi_app = create_mcp_server(
+        retrieval_service=retrieval_service,
+        auth_port=active_auth,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -110,13 +115,15 @@ def create_app(
         await active_auth.bootstrap()
         await ingestion_service.recover_stuck_jobs()
         await active_storage.ensure_bucket()
-        yield
+        async with mcp_server.session_manager.run():
+            yield
 
     app = FastAPI(title="ContextStudio", version="0.1.0", lifespan=lifespan)
     app.state.settings = cfg
     app.state.auth_port = active_auth
     app.state.ingestion_service = ingestion_service
     app.state.retrieval_service = retrieval_service
+    app.state.mcp_server = mcp_server
 
     @app.exception_handler(ContextStudioError)
     async def domain_exception_handler(request: Request, exc: ContextStudioError) -> JSONResponse:
@@ -128,6 +135,7 @@ def create_app(
     app.include_router(api_router)
     app.include_router(auth_router)
     app.include_router(web_router)
+    app.mount("/mcp", mcp_asgi_app)
 
     @app.get("/health", tags=["system"])
     async def health_check() -> JSONResponse:
