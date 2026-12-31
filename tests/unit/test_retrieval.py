@@ -36,6 +36,9 @@ async def test_cross_tenant_isolation_on_search_download_and_delete(
         )
 
     with pytest.raises(ResourceNotFoundError):
+        await retrieval_service.get_file(user=tenant_b_user, file_id=outcome.record.file_id)
+
+    with pytest.raises(ResourceNotFoundError):
         await retrieval_service.get_download_stream(
             user=tenant_b_user, file_id=outcome.record.file_id
         )

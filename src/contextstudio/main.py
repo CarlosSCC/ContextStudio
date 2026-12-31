@@ -36,6 +36,7 @@ from contextstudio.ports.interfaces import (
     TextExtractorPort,
     VectorStorePort,
 )
+from contextstudio.web.routes import router as web_router
 
 
 def _status_for_error(exc: ContextStudioError) -> int:
@@ -126,6 +127,7 @@ def create_app(
 
     app.include_router(api_router)
     app.include_router(auth_router)
+    app.include_router(web_router)
 
     @app.get("/health", tags=["system"])
     async def health_check() -> JSONResponse:

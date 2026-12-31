@@ -1,0 +1,15 @@
+{% include 'partials/upload_form.html' %}
+{% if banner %}
+<div id="upload-banner" class="mt-3 rounded-md border px-4 py-3 text-sm
+    {% if banner.kind == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-700
+    {% elif banner.kind == 'duplicate' %}border-amber-200 bg-amber-50 text-amber-700
+    {% else %}border-red-200 bg-red-50 text-red-700{% endif %}">
+  {% if banner.kind == 'success' %}
+  Uploading &ldquo;{{ banner.file.filename }}&rdquo; &mdash; indexing in progress.
+  {% elif banner.kind == 'duplicate' %}
+  {{ banner.message }}
+  {% else %}
+  {{ banner.message }}
+  {% endif %}
+</div>
+{% endif %}

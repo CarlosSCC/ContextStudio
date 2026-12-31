@@ -1,0 +1,59 @@
+<div id="files-table"
+     hx-get="/web/files?collection={{ active_collection }}&offset={{ offset }}"
+     hx-trigger="refreshFiles from:body" hx-target="this" hx-swap="outerHTML">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead>
+        <tr class="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
+          <th class="px-3 py-2 font-medium">Filename</th>
+          <th class="px-3 py-2 font-medium">Collection</th>
+          <th class="px-3 py-2 font-medium">Size</th>
+          <th class="px-3 py-2 font-medium">Chunks</th>
+          <th class="px-3 py-2 font-medium">Uploaded</th>
+          <th class="px-3 py-2 font-medium">Status</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for file in files %}
+        {% include 'partials/file_row.html' %}
+        {% else %}
+        <tr>
+          <td colspan="7" class="px-3 py-8 text-center text-sm text-neutral-500">
+            {% if active_collection %}
+            No files in &ldquo;{{ active_collection }}&rdquo; yet &mdash; upload a document to get started.
+            {% else %}
+            No files yet &mdash; upload a document to get started.
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > 0 %}
+  <div class="flex items-center justify-between border-t border-neutral-200 px-3 py-2 text-xs text-neutral-500">
+    <span>Showing {{ offset + 1 }}&ndash;{{ [offset + limit, total] | min }} of {{ total }}</span>
+    <div class="flex gap-2">
+      {% if offset > 0 %}
+      <button hx-get="/web/files?collection={{ active_collection }}&offset={{ offset - limit }}"
+              hx-target="#files-table" hx-swap="outerHTML"
+              class="rounded-md border border-neutral-300 px-3 py-1 font-medium hover:bg-neutral-100">
+        Previous
+      </button>
+      {% else %}
+      <span class="rounded-md border border-neutral-200 px-3 py-1 text-neutral-400">Previous</span>
+      {% endif %}
+      {% if offset + limit < total %}
+      <button hx-get="/web/files?collection={{ active_collection }}&offset={{ offset + limit }}"
+              hx-target="#files-table" hx-swap="outerHTML"
+              class="rounded-md border border-neutral-300 px-3 py-1 font-medium hover:bg-neutral-100">
+        Next
+      </button>
+      {% else %}
+      <span class="rounded-md border border-neutral-200 px-3 py-1 text-neutral-400">Next</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>

@@ -1,0 +1,30 @@
+<tr id="file-row-{{ file.file_id }}" class="border-b border-neutral-100 last:border-0"
+    {% if file.status == "processing" %}hx-get="/web/files/{{ file.file_id }}/row" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <td class="max-w-xs truncate px-3 py-2.5 text-sm">
+    {% if file.status == "indexed" %}
+    <a href="/api/files/{{ file.file_id }}/download?tenant_id={{ file.tenant_id }}" download
+       class="font-medium text-blue-700 hover:underline">{{ file.filename }}</a>
+    {% else %}
+    <span class="text-neutral-500">{{ file.filename }}</span>
+    {% endif %}
+  </td>
+  <td class="px-3 py-2.5 text-sm text-neutral-600">{{ file.collection_name }}</td>
+  <td class="px-3 py-2.5 text-sm text-neutral-600">{{ file.file_size_bytes | human_size }}</td>
+  <td class="px-3 py-2.5 text-sm text-neutral-600">{{ file.chunk_count }}</td>
+  <td class="px-3 py-2.5 text-sm text-neutral-600">{{ file.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+  <td class="px-3 py-2.5">
+    {% if file.status == "processing" %}
+    <span class="inline-flex animate-pulse items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Processing&hellip;</span>
+    {% elif file.status == "indexed" %}
+    <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Indexed</span>
+    {% else %}
+    <span class="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800"
+          {% if file.error_message %}title="{{ file.error_message }}"{% endif %}>Failed</span>
+    {% endif %}
+  </td>
+  <td class="px-3 py-2.5 text-right">
+    <button hx-delete="/web/files/{{ file.file_id }}" hx-target="closest tr" hx-swap="outerHTML"
+            hx-confirm="Delete {{ file.filename }}?"
+            class="rounded-md px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50">Delete</button>
+  </td>
+</tr>

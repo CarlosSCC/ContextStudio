@@ -11,6 +11,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 # Copy source and install project
 COPY README.md ./
 COPY src ./src
+COPY templates ./templates
 RUN uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"

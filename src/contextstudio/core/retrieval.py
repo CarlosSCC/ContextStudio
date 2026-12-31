@@ -39,12 +39,16 @@ class RetrievalService:
             offset=offset,
         )
 
-    async def get_download_stream(
-        self, user: AuthenticatedUser, file_id: str
-    ) -> tuple[FileRecord, AsyncIterator[bytes]]:
+    async def get_file(self, user: AuthenticatedUser, file_id: str) -> FileRecord:
         record = await self._repo.get_file_by_id(tenant_id=user.tenant_id, file_id=file_id)
         if record is None:
             raise ResourceNotFoundError(f"File '{file_id}' not found.")
+        return record
+
+    async def get_download_stream(
+        self, user: AuthenticatedUser, file_id: str
+    ) -> tuple[FileRecord, AsyncIterator[bytes]]:
+        record = await self.get_file(user, file_id)
         return record, self._storage.download_stream(record.minio_key)
 
     async def delete_file(self, user: AuthenticatedUser, file_id: str) -> None:

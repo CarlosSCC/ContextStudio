@@ -1,0 +1,23 @@
+{% if search_error %}
+<p class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">{{ search_error }}</p>
+{% elif search_results %}
+<ul class="divide-y divide-neutral-100">
+  {% for r in search_results %}
+  <li class="py-3">
+    <div class="mb-1 flex items-center justify-between text-xs text-neutral-500">
+      <span>
+        {{ r.source_filename }}
+        <span class="ml-1 rounded-full bg-neutral-100 px-2 py-0.5 font-medium">score {{ "%.2f" | format(r.score) }}</span>
+      </span>
+      <a href="/api/files/{{ r.file_id }}/download?tenant_id={{ user.tenant_id }}" download
+         class="font-medium text-blue-700 hover:underline">Download source</a>
+    </div>
+    <p class="whitespace-pre-line text-sm text-neutral-800">{{ r.text }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% elif search_query %}
+<p class="text-sm text-neutral-500">No matches found for &ldquo;{{ search_query }}&rdquo;.</p>
+{% else %}
+<p class="text-sm text-neutral-500">Enter a query to search your knowledge base.</p>
+{% endif %}
