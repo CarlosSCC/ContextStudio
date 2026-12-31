@@ -135,3 +135,34 @@ flowchart LR
     Retrieve -->|Fetch Metadata| SQLite
     Retrieve -->|Stream Download| MinIO
 ```
+
+## Screenshots
+
+![File Indexing](docs/assets/File_Indexing_screen.png)
+
+
+![Semantic matches](docs/assets/Semantic%20matches_screen.png)
+
+## Connecting AI Agents via MCP (`/mcp`)
+
+ContextStudio mounts a **read-only Model Context Protocol (MCP)** server at `/mcp` exposing three scoped tools:
+* `list_knowledge_collections` — Inspect available collections and chunk counts.
+* `search_knowledge_base` — Semantic search with source filename and downloadable `file_id` provenance.
+* `recall_chat_memory` — Query compressed conversation summaries from the `chat_memory` collection.
+
+### MCP Client Configuration (`claude_desktop_config.json` / Cursor)
+Generate a Personal API Key (`cs_live_...`) from the ContextStudio dashboard, then configure your MCP client:
+
+```json
+{
+  "mcpServers": {
+    "contextstudio": {
+      "url": "http://localhost:8080/mcp/",
+      "headers": {
+        "Authorization": "Bearer cs_live_YOUR_GENERATED_KEY"
+      }
+    }
+  }
+}
+```
+*(Note: When `auth.provider` is set to `"disabled"` in `config.yaml`, the `Authorization` header can be omitted).*

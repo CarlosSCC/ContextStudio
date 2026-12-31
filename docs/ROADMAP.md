@@ -83,10 +83,10 @@ Follow milestones sequentially. Do not proceed to the next milestone until all *
 **Goal:** Expose Bearer-authenticated read-only agent tools at `/mcp` and finalize repository documentation.
 
 ### Tasks
-- [ ] Implement `src/contextstudio/mcp/server.py` using `FastMCP` registering exclusively `list_knowledge_collections`, `search_knowledge_base`, and `recall_chat_memory`.
-- [ ] Enforce `AuthPort` Bearer token resolution on `/mcp` so connected AI agents are strictly scoped to the API key owner's `tenant_id`.
-- [ ] Verify end-to-end connection using MCP Inspector or Claude Desktop configuration.
-- [ ] Finalize `README.md` with setup instructions, YAML auth configuration guide, and Claude Desktop MCP config snippet.
+- [x] Implement `src/contextstudio/mcp/server.py` using `FastMCP` registering exclusively `list_knowledge_collections`, `search_knowledge_base`, and `recall_chat_memory`.
+- [x] Enforce `AuthPort` Bearer token resolution on `/mcp` so connected AI agents are strictly scoped to the API key owner's `tenant_id`.
+- [x] Verify end-to-end connection using MCP Inspector or Claude Desktop configuration.
+- [x] Finalize `README.md` with setup instructions, YAML auth configuration guide, and Claude Desktop MCP config snippet.
 
 ### Definition of Done
 - generating MCP API keys work cleanly 
